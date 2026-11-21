@@ -10,6 +10,8 @@
 
 set -e
 
+mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+
 case "$DISPLAY_SERVER" in
   xvfb)
     Xvfb :0 -screen 0 800x600x16 &

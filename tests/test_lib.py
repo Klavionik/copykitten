@@ -275,6 +275,7 @@ def test_copy_file_list_detach_not_linux(
 
 
 @pytest.mark.repeat(ITERATIONS)
+@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_clipboard_listen_calls_callback(write_clipboard: WriteClipboard):
     box = []
 
