@@ -27,7 +27,6 @@ __all__ = [
     "copy_paths",
     "paste_paths",
     "listen",
-    "unlisten",
     "ChangeEvent",
     "CopykittenError",
 ]
@@ -38,6 +37,11 @@ arboard errors are mapped to this exception as well as mutex panics
 and clipboard initialization errors in the underlying Rust library.
 
 More on arboard errors: https://docs.rs/arboard/latest/arboard/enum.Error.html
+"""
+
+ListenHandle.__doc__ = """\
+Represents a registered callback for clipboard changes. You can use it to
+unregister the callback by calling its ``cancel`` method.
 """
 
 
@@ -132,4 +136,13 @@ def paste_paths() -> List[pathlib.Path]:
 
 
 def listen(callback: Callable[[ChangeEvent], None]) -> ListenHandle:
+    """
+    Registers a callback function that will be called every time the clipboard
+    content has changed.
+
+    Returns a handle object that allows for unregistering the callback.
+
+    :param callback: A callback function to register.
+    :return: The registered callback handle.
+    """
     return _listen(callback)
