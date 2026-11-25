@@ -1,3 +1,5 @@
+mod logging;
+
 extern crate core;
 
 #[cfg(target_os = "linux")]
@@ -6,7 +8,6 @@ use chrono::{DateTime, Utc};
 use copykitten_watcher::event::{Event, EventKind};
 #[cfg(target_os = "linux")]
 use daemonize::{Daemonize, Outcome};
-use flexi_logger::{FileSpec, Logger, WriteMode, opt_format};
 use indexmap::IndexMap;
 use log::{debug, error};
 use pyo3::create_exception;
@@ -313,13 +314,7 @@ fn start_watcher() -> bool {
 
 #[pymodule]
 fn _copykitten(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    let _logger = Logger::try_with_str("copykitten=debug")
-        .unwrap()
-        .log_to_file(FileSpec::default())
-        .format(opt_format)
-        .write_mode(WriteMode::BufferAndFlush)
-        .start()
-        .unwrap();
+    logging::init();
 
     module.add("CopykittenError", module.py().get_type::<CopykittenError>())?;
     module.add_function(wrap_pyfunction!(copy, module)?)?;
