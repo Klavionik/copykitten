@@ -12,7 +12,6 @@ use indexmap::IndexMap;
 use log::{debug, error};
 use pyo3::create_exception;
 use pyo3::prelude::*;
-use pyo3::types::PyFunction;
 use std::borrow::Cow;
 #[cfg(target_os = "linux")]
 use std::fs::File;
@@ -22,7 +21,7 @@ use uuid::Uuid;
 create_exception!(copykitten, CopykittenError, pyo3::exceptions::PyException);
 
 static CLIPBOARD: LazyLock<Option<Mutex<arboard::Clipboard>>> = LazyLock::new(initialize_clipboard);
-static CALLBACKS: OnceLock<Mutex<IndexMap<Uuid, Py<PyFunction>>>> = OnceLock::new();
+static CALLBACKS: OnceLock<Mutex<IndexMap<Uuid, Py<PyAny>>>> = OnceLock::new();
 
 static WATCHER_RUNNING: OnceLock<bool> = OnceLock::new();
 
@@ -38,7 +37,7 @@ impl ChangeEvent {
     }
 }
 
-fn remove_callback(callback_id: Uuid) -> Option<Py<PyFunction>> {
+fn remove_callback(callback_id: Uuid) -> Option<Py<PyAny>> {
     let removed = match get_callbacks() {
         Ok(mut callbacks) => callbacks.shift_remove(&callback_id),
         Err(_) => None,
@@ -83,7 +82,7 @@ impl From<&Event> for ChangeEvent {
     }
 }
 
-fn run_callback(py: Python, callback: &(Uuid, Py<PyFunction>), event: &Event) {
+fn run_callback(py: Python, callback: &(Uuid, Py<PyAny>), event: &Event) {
     let (id, func) = callback;
 
     debug!("Firing callback {}.", id);
@@ -99,7 +98,7 @@ fn initialize_clipboard() -> Option<Mutex<arboard::Clipboard>> {
     maybe_clipboard.map(Mutex::new)
 }
 
-fn initialize_callbacks() -> Mutex<IndexMap<Uuid, Py<PyFunction>>> {
+fn initialize_callbacks() -> Mutex<IndexMap<Uuid, Py<PyAny>>> {
     Mutex::new(IndexMap::new())
 }
 
@@ -121,7 +120,7 @@ fn get_clipboard() -> Result<MutexGuard<'static, arboard::Clipboard>, PyErr> {
         .map_err(|_| raise_exc("Cannot acquire a lock on the clipboard, the lock is poisoned."))
 }
 
-fn get_callbacks() -> Result<MutexGuard<'static, IndexMap<Uuid, Py<PyFunction>>>, PyErr> {
+fn get_callbacks() -> Result<MutexGuard<'static, IndexMap<Uuid, Py<PyAny>>>, PyErr> {
     CALLBACKS
         .get_or_init(initialize_callbacks)
         .lock()
@@ -265,7 +264,7 @@ fn clear() -> PyResult<()> {
 }
 
 #[pyfunction]
-fn listen(callback: Py<PyFunction>) -> PyResult<ListenHandle> {
+fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
     if !is_watcher_running() {
         return Err(raise_exc("Couldn't spawn the clipboard watcher."));
     }

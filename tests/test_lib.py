@@ -307,3 +307,36 @@ def test_clipboard_listen_calls_callback(write_clipboard: WriteClipboard):
     assert not any(isinstance(item, Exception) for item in box)
     assert len(box) == expected_len
     assert cancelled
+
+
+@pytest.mark.repeat(ITERATIONS)
+@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
+def test_clipboard_listen_calls_bound_method(write_clipboard: WriteClipboard):
+    class Listener:
+        def __init__(self) -> None:
+            self.events: list[ChangeEvent] = []
+
+        def on_change(self, event: ChangeEvent) -> None:
+            self.events.append(event)
+
+    listener = Listener()
+
+    # Set-Clipboard commandlet used by WriteClipboard on Windows
+    # sends three events per one copy operation. ¯\_(ツ)_/¯
+    expected_len = 3 if sys.platform == "win32" else 1
+
+    handle = copykitten.listen(listener.on_change)
+    sleep(0.3)
+
+    write_clipboard("text")
+    sleep(0.3)
+
+    cancelled = handle.cancel()
+    sleep(0.3)
+
+    write_clipboard("text3")
+    sleep(0.3)
+
+    assert cancelled
+    assert len(listener.events) == expected_len
+    assert all(isinstance(event, ChangeEvent) for event in listener.events)
