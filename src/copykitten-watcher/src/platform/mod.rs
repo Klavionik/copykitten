@@ -21,7 +21,7 @@ pub enum Platform {
 impl Platform {
     #[cfg(all(unix, not(target_os = "macos")))]
     pub fn new() -> Result<Self, anyhow::Error> {
-        Ok(Self::X11(x11::X11::new()))
+        Ok(Self::X11(x11::X11::new()?))
     }
     #[cfg(windows)]
     pub fn new() -> Result<Self, anyhow::Error> {

@@ -24,7 +24,9 @@ pub struct X11 {
 
 impl Listener for X11 {
     fn next_event(&mut self) -> Option<OutEvent> {
-        match self.conn.wait_for_event().unwrap() {
+        let maybe_event = self.conn.wait_for_event().ok();
+
+        maybe_event.and_then(|event| match event {
             Event::XfixesSelectionNotify(event) => {
                 debug!(
                     "Received SelectionNotify: {:?} {:?}",
@@ -32,19 +34,20 @@ impl Listener for X11 {
                 );
                 Some(OutEvent::change())
             }
-            event => {
-                debug!("Received event {:?}", event);
-                None
-            }
-        }
+            _ => unreachable!(),
+        })
     }
 }
 
 impl X11 {
-    pub fn new() -> Self {
-        let (conn, screen_num) = connect(None).unwrap();
-        let screen = &conn.setup().roots.get(screen_num).unwrap();
-        let win_id = conn.generate_id().unwrap();
+    pub fn new() -> Result<Self, anyhow::Error> {
+        let (conn, screen_num) = connect(None)?;
+        let screen = conn
+            .setup()
+            .roots
+            .get(screen_num)
+            .ok_or_else(|| anyhow::Error::msg("Could not get the screen."))?;
+        let win_id = conn.generate_id()?;
         conn.create_window(
             COPY_DEPTH_FROM_PARENT,
             win_id,
@@ -57,25 +60,23 @@ impl X11 {
             WindowClass::INPUT_OUTPUT,
             screen.root_visual,
             &CreateWindowAux::new(),
-        )
-        .unwrap()
-        .check()
-        .unwrap();
+        )?
+        .check()?;
+
+        conn.xfixes_query_version(5, 0)?.reply()?;
 
         debug!("Acquired X11 connection and created a dummy window");
 
-        Self {
+        Ok(Self {
             window_id: win_id,
             conn,
-        }
+        })
     }
 
     pub fn setup(&mut self) -> Result<(), anyhow::Error> {
         debug!("Set up the clipboard selection listener");
 
-        let clipboard = self.get_clipboard_atom();
-
-        self.conn.xfixes_query_version(5, 0)?.reply()?;
+        let clipboard = self.get_clipboard_atom()?;
 
         xfixes::select_selection_input(
             &self.conn,
@@ -93,19 +94,8 @@ impl X11 {
         Ok(())
     }
 
-    fn get_clipboard_atom(&self) -> Atom {
-        self.conn
-            .intern_atom(false, b"CLIPBOARD")
-            .unwrap()
-            .reply()
-            .unwrap()
-            .atom
-    }
-}
-
-impl Default for X11 {
-    fn default() -> Self {
-        Self::new()
+    fn get_clipboard_atom(&self) -> Result<Atom, anyhow::Error> {
+        Ok(self.conn.intern_atom(false, b"CLIPBOARD")?.reply()?.atom)
     }
 }
 
