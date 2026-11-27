@@ -286,7 +286,7 @@ fn start_watcher() -> bool {
     let cb = |e: &Event| {
         debug!("Received event.");
 
-        Python::attach(|py| {
+        Python::try_attach(|py| {
             let callbacks = match get_callbacks() {
                 Ok(guard) => {
                     if guard.is_empty() {
@@ -306,7 +306,7 @@ fn start_watcher() -> bool {
             };
 
             callbacks.iter().for_each(|cb| run_callback(py, cb, e));
-        })
+        });
     };
 
     copykitten_watcher::spawn(cb).is_ok()
