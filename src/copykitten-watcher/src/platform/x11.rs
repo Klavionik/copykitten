@@ -125,7 +125,7 @@ impl Debug for X11 {
 // Still, let's have it.
 impl Drop for X11 {
     fn drop(&mut self) {
-        self.conn.destroy_window(self.window_id).unwrap();
-        self.conn.flush().unwrap();
+        let _ = self.conn.destroy_window(self.window_id);
+        let _ = self.conn.flush();
     }
 }
