@@ -127,7 +127,7 @@ fn get_callbacks() -> Result<MutexGuard<'static, IndexMap<Uuid, Py<PyAny>>>, PyE
         .map_err(|_| raise_exc("Cannot acquire a lock on callbacks, the lock is poisoned."))
 }
 
-fn is_watcher_running() -> bool {
+fn ensure_watcher_running() -> bool {
     *WATCHER_RUNNING.get_or_init(start_watcher)
 }
 
@@ -265,7 +265,7 @@ fn clear() -> PyResult<()> {
 
 #[pyfunction]
 fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
-    if !is_watcher_running() {
+    if !ensure_watcher_running() {
         return Err(raise_exc("Couldn't spawn the clipboard watcher."));
     }
 
