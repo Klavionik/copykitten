@@ -1,9 +1,13 @@
+import datetime
 import os
 import pathlib
 from collections.abc import Callable
 
 class CopykittenError(Exception): ...
-class ChangeEvent: ...
+
+class ChangeEvent:
+    @property
+    def timestamp(self) -> datetime.datetime: ...
 
 class ListenHandle:
     @property

@@ -32,6 +32,11 @@ struct ChangeEvent {
 
 #[pymethods]
 impl ChangeEvent {
+    #[getter]
+    fn timestamp(&self) -> DateTime<Utc> {
+        self.timestamp
+    }
+
     fn __repr__(&self) -> String {
         format!("ChangeEvent(timestamp={})", self.timestamp.to_rfc3339())
     }
