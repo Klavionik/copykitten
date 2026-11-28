@@ -101,6 +101,31 @@ paths = copykitten.paste_paths()
 Note that the files you are about to copy into the clipboard must exist, otherwise an
 exception will be raised.
 
+## Listening to clipboard changes
+To run a callback every time the clipboard content changes, use the `copykitten.listen`
+function.
+
+```python
+import copykitten
+
+
+def callback(event: copykitten.ChangeEvent) -> None:
+    print(f"Clipboard changed at {event.timestamp}.")
+
+
+handle = copykitten.listen(callback)
+handle.cancel()  # Unregisters the callback.
+assert not handle.is_active  # False after a successful cancel.
+```
+
+The callback receives a `ChangeEvent` object with `timestamp` holding
+the time of the change.
+
+`listen` returns a handle tied to the registered callback. You can use its `cancel`
+method to unregister the callback; `is_active` indicates whether the callback is
+still registered.
+
+
 ## Detach mode
 Both `copy` and `copy_image` functions support an optional keyword-only bool parameter `detach` (defaults to `False`).
 This feature is only relevant on Linux; using it on Windows or macOS is a no-op.

@@ -28,6 +28,7 @@ __all__ = [
     "paste_paths",
     "listen",
     "ChangeEvent",
+    "ListenHandle",
     "CopykittenError",
 ]
 
