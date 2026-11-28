@@ -1,4 +1,3 @@
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -8,7 +7,6 @@ import pytest
 from PIL import Image
 
 import copykitten
-from copykitten import ClipboardEvent
 from tests.clipboard import (
     ReadClipboard,
     ReadClipboardFileList,
@@ -18,24 +16,7 @@ from tests.clipboard import (
     WriteClipboardImage,
     is_wayland,
 )
-
-DEFAULT_ITERATIONS = 20
-DEFAULT_SLEEP_TIME = 0.1
-
-
-try:
-    ITERATIONS = int(os.getenv("COPYKITTEN_TEST_ITERATIONS", DEFAULT_ITERATIONS))
-except Exception:
-    ITERATIONS = DEFAULT_ITERATIONS
-
-# Why sleep in tests?
-# It may take a bit for the OS to finish the clipboard operation,
-# so there have to be a short delay before asserting the result.
-# Otherwise, tests may randomly fail.
-try:
-    SLEEP_TIME = float(os.getenv("COPYKITTEN_TEST_SLEEP_TIME", DEFAULT_SLEEP_TIME))
-except Exception:
-    SLEEP_TIME = DEFAULT_SLEEP_TIME
+from tests.conftest import ITERATIONS, SLEEP_TIME
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -272,71 +253,3 @@ def test_copy_file_list_detach_not_linux(
     actual = read_clipboard_file_list()
 
     assert actual == file_list
-
-
-@pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
-def test_clipboard_listen_calls_callback(write_clipboard: WriteClipboard):
-    box = []
-
-    def cb(event: ClipboardEvent) -> None:
-        try:
-            box.append(event)
-        except Exception as e:
-            box.append(e)
-
-    # Set-Clipboard commandlet used by WriteClipboard on Windows
-    # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 6 if sys.platform == "win32" else 2
-
-    handle = copykitten.listen(cb)
-    sleep(0.3)
-
-    write_clipboard("text")
-    sleep(0.3)
-
-    write_clipboard("'text 2'")
-    sleep(0.3)
-
-    cancelled = handle.cancel()
-    sleep(0.3)
-
-    write_clipboard("text3")
-    sleep(0.3)
-
-    assert not any(isinstance(item, Exception) for item in box)
-    assert len(box) == expected_len
-    assert cancelled
-
-
-@pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
-def test_clipboard_listen_calls_bound_method(write_clipboard: WriteClipboard):
-    class Listener:
-        def __init__(self) -> None:
-            self.events: list[ClipboardEvent] = []
-
-        def on_change(self, event: ClipboardEvent) -> None:
-            self.events.append(event)
-
-    listener = Listener()
-
-    # Set-Clipboard commandlet used by WriteClipboard on Windows
-    # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 3 if sys.platform == "win32" else 1
-
-    handle = copykitten.listen(listener.on_change)
-    sleep(0.3)
-
-    write_clipboard("text")
-    sleep(0.3)
-
-    cancelled = handle.cancel()
-    sleep(0.3)
-
-    write_clipboard("text3")
-    sleep(0.3)
-
-    assert cancelled
-    assert len(listener.events) == expected_len
-    assert all(isinstance(event, ClipboardEvent) for event in listener.events)
