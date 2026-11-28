@@ -26,19 +26,19 @@ static CALLBACKS: OnceLock<Mutex<IndexMap<Uuid, Py<PyAny>>>> = OnceLock::new();
 static WATCHER_RUNNING: OnceLock<bool> = OnceLock::new();
 
 #[pyclass]
-struct ChangeEvent {
+struct ClipboardEvent {
     timestamp: DateTime<Utc>,
 }
 
 #[pymethods]
-impl ChangeEvent {
+impl ClipboardEvent {
     #[getter]
     fn timestamp(&self) -> DateTime<Utc> {
         self.timestamp
     }
 
     fn __repr__(&self) -> String {
-        format!("ChangeEvent(timestamp={})", self.timestamp.to_rfc3339())
+        format!("ClipboardEvent(timestamp={})", self.timestamp.to_rfc3339())
     }
 }
 
@@ -77,7 +77,7 @@ impl ListenHandle {
     }
 }
 
-impl From<&Event> for ChangeEvent {
+impl From<&Event> for ClipboardEvent {
     fn from(value: &Event) -> Self {
         match value.kind {
             EventKind::Change => Self {
@@ -92,7 +92,7 @@ fn run_callback(py: Python, callback: &(Uuid, Py<PyAny>), event: &Event) {
 
     debug!("Firing callback {}.", id);
 
-    match func.call1(py, (ChangeEvent::from(event),)) {
+    match func.call1(py, (ClipboardEvent::from(event),)) {
         Ok(_) => debug!("Callback complete."),
         Err(e) => {
             error!("Callback error: {:?}.", e);
@@ -338,7 +338,7 @@ fn _copykitten(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(paste_file_list, module)?)?;
     module.add_function(wrap_pyfunction!(listen, module)?)?;
     module.add_class::<ListenHandle>()?;
-    module.add_class::<ChangeEvent>()?;
+    module.add_class::<ClipboardEvent>()?;
 
     Ok(())
 }

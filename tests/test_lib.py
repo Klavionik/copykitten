@@ -8,7 +8,7 @@ import pytest
 from PIL import Image
 
 import copykitten
-from copykitten import ChangeEvent
+from copykitten import ClipboardEvent
 from tests.clipboard import (
     ReadClipboard,
     ReadClipboardFileList,
@@ -279,7 +279,7 @@ def test_copy_file_list_detach_not_linux(
 def test_clipboard_listen_calls_callback(write_clipboard: WriteClipboard):
     box = []
 
-    def cb(event: ChangeEvent) -> None:
+    def cb(event: ClipboardEvent) -> None:
         try:
             box.append(event)
         except Exception as e:
@@ -314,9 +314,9 @@ def test_clipboard_listen_calls_callback(write_clipboard: WriteClipboard):
 def test_clipboard_listen_calls_bound_method(write_clipboard: WriteClipboard):
     class Listener:
         def __init__(self) -> None:
-            self.events: list[ChangeEvent] = []
+            self.events: list[ClipboardEvent] = []
 
-        def on_change(self, event: ChangeEvent) -> None:
+        def on_change(self, event: ClipboardEvent) -> None:
             self.events.append(event)
 
     listener = Listener()
@@ -339,4 +339,4 @@ def test_clipboard_listen_calls_bound_method(write_clipboard: WriteClipboard):
 
     assert cancelled
     assert len(listener.events) == expected_len
-    assert all(isinstance(event, ChangeEvent) for event in listener.events)
+    assert all(isinstance(event, ClipboardEvent) for event in listener.events)

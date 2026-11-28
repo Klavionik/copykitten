@@ -5,7 +5,7 @@ import pathlib
 from collections.abc import Callable
 from typing import List, Tuple, Union
 
-from ._copykitten import ChangeEvent, CopykittenError, ListenHandle
+from ._copykitten import ClipboardEvent, CopykittenError, ListenHandle
 from ._copykitten import clear as _clear
 from ._copykitten import copy as _copy
 from ._copykitten import copy_file_list as _copy_file_list
@@ -27,7 +27,7 @@ __all__ = [
     "copy_paths",
     "paste_paths",
     "listen",
-    "ChangeEvent",
+    "ClipboardEvent",
     "ListenHandle",
     "CopykittenError",
 ]
@@ -136,7 +136,7 @@ def paste_paths() -> List[pathlib.Path]:
     return _paste_file_list()
 
 
-def listen(callback: Callable[[ChangeEvent], None]) -> ListenHandle:
+def listen(callback: Callable[[ClipboardEvent], None]) -> ListenHandle:
     """
     Registers a callback function that will be called every time the clipboard
     content has changed.
