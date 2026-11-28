@@ -308,7 +308,9 @@ fn start_watcher() -> bool {
         });
     };
 
-    copykitten_watcher::spawn(cb).is_ok()
+    copykitten_watcher::spawn(cb)
+        .map_err(|e| error!("Couldn't spawn the clipboard watcher: {e}"))
+        .is_ok()
 }
 
 #[pymodule]
