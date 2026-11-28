@@ -2,24 +2,33 @@ use crate::Event;
 use std::fmt::Debug;
 
 #[cfg(target_os = "macos")]
-pub mod macos;
+mod macos;
 #[cfg(windows)]
 mod windows;
-#[cfg(all(unix, not(target_os = "macos")))]
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
 mod x11;
 
 #[derive(Debug)]
 pub enum Platform {
     #[cfg(windows)]
     Windows(windows::Windows),
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
     X11(x11::X11),
     #[cfg(target_os = "macos")]
     MacOS(macos::MacOS),
 }
 
 impl Platform {
-    #[cfg(all(unix, not(target_os = "macos")))]
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
     pub fn new() -> Result<Self, anyhow::Error> {
         Ok(Self::X11(x11::X11::new()?))
     }
@@ -35,7 +44,10 @@ impl Platform {
     // TODO: Seems more like a private method.
     pub fn next_event(&mut self) -> Option<Event> {
         match self {
-            #[cfg(all(unix, not(target_os = "macos")))]
+            #[cfg(all(
+                unix,
+                not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+            ))]
             Self::X11(p) => p.next_event(),
             #[cfg(windows)]
             Self::Windows(p) => p.next_event(),
@@ -50,7 +62,10 @@ impl Platform {
 
     pub fn setup(&mut self) -> Result<(), anyhow::Error> {
         match self {
-            #[cfg(all(unix, not(target_os = "macos")))]
+            #[cfg(all(
+                unix,
+                not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+            ))]
             Self::X11(p) => p.setup(),
             #[cfg(windows)]
             Self::Windows(p) => p.setup(),
