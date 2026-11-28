@@ -24,18 +24,22 @@ pub struct X11 {
 
 impl Listener for X11 {
     fn next_event(&mut self) -> Option<OutEvent> {
-        let maybe_event = self.conn.wait_for_event().ok();
+        loop {
+            let event = self.conn.wait_for_event().ok()?;
 
-        maybe_event.and_then(|event| match event {
-            Event::XfixesSelectionNotify(event) => {
-                debug!(
-                    "Received SelectionNotify: {:?} {:?}",
-                    event.timestamp, event.selection_timestamp
-                );
-                Some(OutEvent::change())
+            match event {
+                Event::XfixesSelectionNotify(event) => {
+                    debug!(
+                        "Received SelectionNotify: {:?} {:?}",
+                        event.timestamp, event.selection_timestamp
+                    );
+                    return Some(OutEvent::change());
+                }
+                // Skip unexpected events: returning None would end the listening loop,
+                // and there is no event kind worth crashing the watcher thread for.
+                _ => debug!("Ignoring unexpected event: {event:?}"),
             }
-            _ => unreachable!(),
-        })
+        }
     }
 }
 
