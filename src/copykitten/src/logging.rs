@@ -1,11 +1,11 @@
-use flexi_logger::{Duplicate, FileSpec, LogSpecification, Logger, WriteMode, opt_format};
+use flexi_logger::{FileSpec, LogSpecification, Logger, WriteMode, opt_format};
 use std::str::FromStr;
 use std::sync::OnceLock;
 
 static INIT: OnceLock<()> = OnceLock::new();
 
 pub fn is_enabled() -> bool {
-    std::env::var_os("COPYKITTEN_LOG").is_some()
+    std::env::var_os("COPYKITTEN_DEBUG").is_some()
 }
 
 pub fn init() {
@@ -14,8 +14,8 @@ pub fn init() {
     }
 
     INIT.get_or_init(|| {
-        let raw = std::env::var("COPYKITTEN_LOG").unwrap_or_default();
-        let spec = LogSpecification::from_str(&raw).unwrap_or_else(|_| LogSpecification::off());
+        let spec = LogSpecification::from_str("copykitten=debug")
+            .expect("Hardcoded log spec should be parseable.");
 
         let mut logger = Logger::with(spec).format(opt_format);
 
@@ -27,7 +27,6 @@ pub fn init() {
                         .basename("copykitten")
                         .suffix("log"),
                 )
-                .duplicate_to_stderr(Duplicate::All)
                 .write_mode(WriteMode::Direct);
         } else {
             logger = logger.log_to_stderr();
