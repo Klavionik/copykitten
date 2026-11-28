@@ -94,7 +94,10 @@ fn run_callback(py: Python, callback: &(Uuid, Py<PyAny>), event: &Event) {
 
     match func.call1(py, (ChangeEvent::from(event),)) {
         Ok(_) => debug!("Callback complete."),
-        Err(e) => debug!("Callback error: {:?}.", e),
+        Err(e) => {
+            error!("Callback error: {:?}.", e);
+            e.write_unraisable(py, None);
+        }
     }
 }
 
