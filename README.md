@@ -109,7 +109,7 @@ function.
 import copykitten
 
 
-def callback(event: copykitten.ChangeEvent) -> None:
+def callback(event: copykitten.ClipboardEvent) -> None:
     print(f"Clipboard changed at {event.timestamp}.")
 
 
@@ -118,7 +118,7 @@ handle.cancel()  # Unregisters the callback.
 assert not handle.is_active  # False after a successful cancel.
 ```
 
-The callback receives a `ChangeEvent` object with `timestamp` holding
+The callback receives a `ClipboardEvent` object with `timestamp` holding
 the time of the change.
 
 `listen` returns a handle tied to the registered callback. You can use its `cancel`

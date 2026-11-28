@@ -80,7 +80,7 @@ impl ListenHandle {
 impl From<&Event> for ClipboardEvent {
     fn from(value: &Event) -> Self {
         match value.kind {
-            EventKind::Change => Self {
+            EventKind::Changed => Self {
                 timestamp: value.timestamp,
             },
         }

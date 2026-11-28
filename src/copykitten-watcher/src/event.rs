@@ -10,12 +10,12 @@ impl Event {
     pub fn change() -> Self {
         Self {
             timestamp: Utc::now(),
-            kind: EventKind::Change,
+            kind: EventKind::Changed,
         }
     }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EventKind {
-    Change,
+    Changed,
 }
