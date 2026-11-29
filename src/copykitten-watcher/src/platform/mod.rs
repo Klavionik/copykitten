@@ -22,6 +22,10 @@ pub enum Platform {
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
     ))]
     X11(x11::X11),
+    #[cfg(all(
+        unix,
+        not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+    ))]
     Wayland(wayland::Wayland),
     #[cfg(target_os = "macos")]
     MacOS(macos::MacOS),
@@ -58,6 +62,10 @@ impl Platform {
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
             ))]
             Self::X11(p) => p.next_event(),
+            #[cfg(all(
+                unix,
+                not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+            ))]
             Self::Wayland(p) => p.next_event(),
             #[cfg(windows)]
             Self::Windows(p) => p.next_event(),
@@ -77,6 +85,10 @@ impl Platform {
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
             ))]
             Self::X11(p) => p.setup(),
+            #[cfg(all(
+                unix,
+                not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+            ))]
             Self::Wayland(p) => p.setup(),
             #[cfg(windows)]
             Self::Windows(p) => p.setup(),
