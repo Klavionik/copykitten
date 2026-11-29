@@ -9,7 +9,7 @@ from tests.clipboard import (
     WriteClipboard,
     is_wayland,
 )
-from tests.conftest import ITERATIONS
+from tests.conftest import ITERATIONS, SLEEP_TIME
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -27,11 +27,14 @@ def test_listen_registers_function(write_clipboard: WriteClipboard):
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
 
-    copykitten.listen(cb)
-    sleep(0.3)
+    handle = copykitten.listen(cb)
+    sleep(SLEEP_TIME)
 
-    write_clipboard("text")
-    sleep(0.3)
+    try:
+        write_clipboard("text")
+        sleep(SLEEP_TIME)
+    finally:
+        handle.cancel()
 
     assert all(isinstance(event, ClipboardEvent) for event in events)
     assert len(events) == expected_len
@@ -53,11 +56,14 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
 
-    copykitten.listen(listener.on_change)
-    sleep(0.3)
+    handle = copykitten.listen(listener.on_change)
+    sleep(SLEEP_TIME)
 
-    write_clipboard("text")
-    sleep(0.3)
+    try:
+        write_clipboard("text")
+        sleep(SLEEP_TIME)
+    finally:
+        handle.cancel()
 
     assert len(listener.events) == expected_len
     assert all(isinstance(event, ClipboardEvent) for event in listener.events)
@@ -65,16 +71,33 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
 
 @pytest.mark.repeat(ITERATIONS)
 @pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
-@pytest.mark.xfail(reason="This test emits a warning about an unraisable exception.")
-def test_callback_error_emits_unraisable_exc(write_clipboard: WriteClipboard):
+def test_callback_error_issues_unraisable_exc(
+    write_clipboard: WriteClipboard, monkeypatch: pytest.MonkeyPatch
+):
+    unraisables = []
+
+    def record_unraisable(unrsbl: "sys.UnraisableHookArgs") -> None:
+        unraisables.append(unrsbl)
+
+    monkeypatch.setattr(sys, "unraisablehook", record_unraisable)
+
     def cb(event: ClipboardEvent) -> None:
-        raise Exception("boom")
+        raise ValueError("boom")
 
-    copykitten.listen(cb)
-    sleep(0.3)
+    handle = copykitten.listen(cb)
+    sleep(SLEEP_TIME)
 
-    write_clipboard("text")
-    sleep(0.3)
+    try:
+        write_clipboard("text")
+        sleep(SLEEP_TIME)
+    finally:
+        handle.cancel()
+
+    assert len(unraisables) == 1
+    unraisable = unraisables.pop()
+
+    assert unraisable.exc_type is ValueError
+    assert str(unraisable.exc_value) == "boom"
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -90,10 +113,10 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
     expected_len = 3 if sys.platform == "win32" else 1
 
     handle = copykitten.listen(cb)
-    sleep(0.3)
+    sleep(SLEEP_TIME)
 
     write_clipboard("text")
-    sleep(0.3)
+    sleep(SLEEP_TIME)
 
     assert len(events) == expected_len
     cancelled = handle.cancel()
@@ -101,7 +124,7 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
     assert cancelled
 
     write_clipboard("text")
-    sleep(0.3)
+    sleep(SLEEP_TIME)
 
     assert len(events) == expected_len  # No new event after cancelling.
 
