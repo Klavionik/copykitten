@@ -78,3 +78,12 @@ def clear_clipboard(clipboard) -> Iterator[None]:
     yield
 
     clipboard.write("")
+
+
+@pytest.fixture(autouse=True)
+def clear_listen() -> Iterator[None]:
+    yield
+
+    import copykitten
+
+    copykitten.clear_listen()

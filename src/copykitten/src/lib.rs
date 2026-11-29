@@ -289,6 +289,16 @@ fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
     })
 }
 
+#[pyfunction]
+fn clear_listen() -> PyResult<()> {
+    let mut callbacks = get_callbacks()?;
+    debug!("Removing {} callbacks.", callbacks.len());
+
+    callbacks.clear();
+
+    Ok(())
+}
+
 fn start_watcher() -> bool {
     let cb = |e: &Event| {
         debug!("Received event.");
@@ -337,6 +347,7 @@ fn _copykitten(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(paste_image, module)?)?;
     module.add_function(wrap_pyfunction!(paste_file_list, module)?)?;
     module.add_function(wrap_pyfunction!(listen, module)?)?;
+    module.add_function(wrap_pyfunction!(clear_listen, module)?)?;
     module.add_class::<ListenHandle>()?;
     module.add_class::<ClipboardEvent>()?;
 

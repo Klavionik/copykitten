@@ -25,14 +25,11 @@ def test_listen_registers_function(write_clipboard: WriteClipboard):
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
 
-    handle = copykitten.listen(cb)
+    copykitten.listen(cb)
     sleep(SLEEP_TIME)
 
-    try:
-        write_clipboard("text")
-        sleep(SLEEP_TIME)
-    finally:
-        handle.cancel()
+    write_clipboard("text")
+    sleep(SLEEP_TIME)
 
     assert all(isinstance(event, ClipboardEvent) for event in events)
     assert len(events) == expected_len
@@ -53,14 +50,11 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
 
-    handle = copykitten.listen(listener.on_change)
+    copykitten.listen(listener.on_change)
     sleep(SLEEP_TIME)
 
-    try:
-        write_clipboard("text")
-        sleep(SLEEP_TIME)
-    finally:
-        handle.cancel()
+    write_clipboard("text")
+    sleep(SLEEP_TIME)
 
     assert len(listener.events) == expected_len
     assert all(isinstance(event, ClipboardEvent) for event in listener.events)
@@ -84,14 +78,11 @@ def test_callback_error_issues_unraisable_exc(
     def cb(event: ClipboardEvent) -> None:
         raise ValueError("boom")
 
-    handle = copykitten.listen(cb)
+    copykitten.listen(cb)
     sleep(SLEEP_TIME)
 
-    try:
-        write_clipboard("text")
-        sleep(SLEEP_TIME)
-    finally:
-        handle.cancel()
+    write_clipboard("text")
+    sleep(SLEEP_TIME)
 
     assert len(unraisables) == expected_len
     unraisable = unraisables.pop()
@@ -150,3 +141,34 @@ def test_listen_handle_inactive_if_unregistered(write_clipboard: WriteClipboard)
     handle.cancel()
 
     assert not handle.is_active
+
+
+@pytest.mark.repeat(ITERATIONS)
+def test_clear_listen_removes_all_callbacks(write_clipboard: WriteClipboard):
+    events = []
+
+    def cb(event: ClipboardEvent) -> None:
+        events.append(event)
+
+    def cb_2(event: ClipboardEvent) -> None:
+        events.append(event)
+
+    # Set-Clipboard commandlet used by WriteClipboard on Windows
+    # sends three events per one copy operation. ¯\_(ツ)_/¯
+    expected_len = 6 if sys.platform == "win32" else 2
+
+    copykitten.listen(cb)
+    copykitten.listen(cb_2)
+    sleep(SLEEP_TIME)
+
+    write_clipboard("text")
+    sleep(SLEEP_TIME)
+
+    copykitten.clear_listen()
+
+    assert len(events) == expected_len
+
+    write_clipboard("text")
+    sleep(SLEEP_TIME)
+
+    assert len(events) == expected_len  # No new events after clearing.
