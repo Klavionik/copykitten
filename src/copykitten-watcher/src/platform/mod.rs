@@ -3,6 +3,10 @@ use std::fmt::Debug;
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(all(
+    unix,
+    not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
+))]
 mod wayland;
 #[cfg(windows)]
 mod windows;
