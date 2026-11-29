@@ -77,6 +77,10 @@ def test_callback_error_issues_unraisable_exc(
 
     monkeypatch.setattr(sys, "unraisablehook", record_unraisable)
 
+    # Set-Clipboard commandlet used by WriteClipboard on Windows
+    # sends three events per one copy operation. ¯\_(ツ)_/¯
+    expected_len = 3 if sys.platform == "win32" else 1
+
     def cb(event: ClipboardEvent) -> None:
         raise ValueError("boom")
 
@@ -89,7 +93,7 @@ def test_callback_error_issues_unraisable_exc(
     finally:
         handle.cancel()
 
-    assert len(unraisables) == 1
+    assert len(unraisables) == expected_len
     unraisable = unraisables.pop()
 
     assert unraisable.exc_type is ValueError
