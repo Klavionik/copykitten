@@ -10,8 +10,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
-RUN uv python install 3.10 \
- && uv tool install maturin
+RUN uv python install 3.10 3.11 3.12 3.13 3.14 \
+    && uv tool install maturin
 ENV PATH=/root/.local/bin:$PATH
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
@@ -36,4 +36,5 @@ RUN maturin build
 RUN uv run -m maturin_import_hook site install
 
 COPY --chmod=+x docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY tox.ini $WORKDIR/
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

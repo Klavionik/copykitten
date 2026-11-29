@@ -28,4 +28,4 @@ case "$DISPLAY_SERVER" in
     ;;
 esac
 
-exec uv run --no-sync pytest "$@"
+exec uv run --no-sync tox "$@"
