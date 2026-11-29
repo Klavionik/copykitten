@@ -21,12 +21,6 @@ ENV PATH=/root/.cargo/bin:$PATH
 COPY requirements-dev.txt pyproject.toml Cargo.toml Cargo.lock README.md $WORKDIR/
 RUN uv venv --python 3.10 .venv && uv pip install -r requirements-dev.txt --python .venv
 
-# Download crates once, not every time the sources change.
-# The stub lib.rs only exists so Cargo can read the manifest.
-RUN mkdir -p src && touch src/lib.rs && cargo fetch && rm -rf src
-
-RUN mkdir -p /tmp/xdg && chmod 700 /tmp/xdg
-
 # Install platform-specific dependencies.
 
 ARG DEPENDENCIES

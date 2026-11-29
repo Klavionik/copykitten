@@ -1,13 +1,12 @@
-import os
 import subprocess
 import sys
 from pathlib import Path
 from time import sleep
 
-import copykitten
 import pytest
 from PIL import Image
 
+import copykitten
 from tests.clipboard import (
     ReadClipboard,
     ReadClipboardFileList,
@@ -17,24 +16,7 @@ from tests.clipboard import (
     WriteClipboardImage,
     is_wayland,
 )
-
-DEFAULT_ITERATIONS = 50
-DEFAULT_SLEEP_TIME = 0.1
-
-
-try:
-    ITERATIONS = int(os.getenv("COPYKITTEN_TEST_ITERATIONS", DEFAULT_ITERATIONS))
-except Exception:
-    ITERATIONS = DEFAULT_ITERATIONS
-
-# Why sleep in tests?
-# It may take a bit for the OS to finish the clipboard operation,
-# so there have to be a short delay before asserting the result.
-# Otherwise, tests may randomly fail.
-try:
-    SLEEP_TIME = float(os.getenv("COPYKITTEN_TEST_SLEEP_TIME", DEFAULT_SLEEP_TIME))
-except Exception:
-    SLEEP_TIME = DEFAULT_SLEEP_TIME
+from tests.conftest import ITERATIONS, SLEEP_TIME
 
 
 @pytest.mark.repeat(ITERATIONS)

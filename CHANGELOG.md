@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Enable support for Wayland compositors with `ext-data-control-v1`
   (see [compositor
   support](https://wayland.app/protocols/ext-data-control-v1#compositor-support)).
+- Support for watching the clipboard changes with `listen`. Currently implemented for
+  Linux (X11), Windows, and macOS. Support for Wayland is coming.
 ### Removed
 - Drop support for Python 3.8 and Python 3.9.
 
