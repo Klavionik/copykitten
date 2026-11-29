@@ -3,11 +3,14 @@
 #
 # It runs tests using only the lowest supported Python version (currently 3.10).
 
-x-sway-env: &sway-env
+x-env: &env
   XDG_RUNTIME_DIR: /tmp/xdg
   WLR_BACKENDS: headless
   WLR_RENDERER: pixman
   WLR_LIBINPUT_NO_DEVICES: "1"
+  COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS}
+  COPYKITTEN_TEST_SLEEP_TIME: ${COPYKITTEN_TEST_SLEEP_TIME}
+  COPYKITTEN_DEBUG: ${COPYKITTEN_DEBUG}
 
 x-sources: &sources
   - ./src:/home/copykitten/src
@@ -25,7 +28,7 @@ services:
       DISPLAY_SERVER: xvfb
       DISPLAY: :0
       COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
-      <<: *sway-env
+      <<: *env
     volumes:
      *sources
 
@@ -41,7 +44,7 @@ services:
       DISPLAY_SERVER: sway
       DISPLAY: :0
       COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
-      <<: *sway-env
+      <<: *env
     volumes:
       *sources
 
@@ -55,7 +58,6 @@ services:
       DISPLAY_SERVER: sway
       XDG_SESSION_TYPE: wayland
       WAYLAND_DISPLAY: wayland-1
-      COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
-      <<: *sway-env
+      <<: *env
     volumes:
       *sources
