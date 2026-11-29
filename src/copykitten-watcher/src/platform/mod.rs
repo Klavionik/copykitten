@@ -33,11 +33,13 @@ impl Platform {
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
     ))]
     pub fn new() -> Result<Self, anyhow::Error> {
-        if std::env::var_os("WAYLAND_DISPLAY").is_some() {
-            Ok(Self::Wayland(wayland::Wayland::new()?))
+        let platform = if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+            Self::Wayland(wayland::Wayland::new()?)
         } else {
-            Ok(Self::X11(x11::X11::new()?))
-        }
+            Self::X11(x11::X11::new()?)
+        };
+
+        Ok(platform)
     }
     #[cfg(windows)]
     pub fn new() -> Result<Self, anyhow::Error> {
@@ -75,7 +77,7 @@ impl Platform {
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
             ))]
             Self::X11(p) => p.setup(),
-            Self::Wayland(_) => Ok(()),
+            Self::Wayland(p) => p.setup(),
             #[cfg(windows)]
             Self::Windows(p) => p.setup(),
             #[cfg(target_os = "macos")]

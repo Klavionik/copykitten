@@ -7,13 +7,11 @@ import copykitten
 from copykitten import ClipboardEvent
 from tests.clipboard import (
     WriteClipboard,
-    is_wayland,
 )
 from tests.conftest import ITERATIONS, SLEEP_TIME
 
 
 @pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_listen_registers_function(write_clipboard: WriteClipboard):
     events = []
 
@@ -41,7 +39,6 @@ def test_listen_registers_function(write_clipboard: WriteClipboard):
 
 
 @pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_listen_registers_method(write_clipboard: WriteClipboard):
     class Listener:
         def __init__(self) -> None:
@@ -70,7 +67,6 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
 
 
 @pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_callback_error_issues_unraisable_exc(
     write_clipboard: WriteClipboard, monkeypatch: pytest.MonkeyPatch
 ):
@@ -101,7 +97,6 @@ def test_callback_error_issues_unraisable_exc(
 
 
 @pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
     events = []
 
@@ -117,11 +112,10 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
 
     write_clipboard("text")
     sleep(SLEEP_TIME)
-
-    assert len(events) == expected_len
     cancelled = handle.cancel()
 
     assert cancelled
+    assert len(events) == expected_len
 
     write_clipboard("text")
     sleep(SLEEP_TIME)
@@ -130,7 +124,6 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
 
 
 @pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_listen_handle_double_cancelling_returns_false(write_clipboard: WriteClipboard):
     def cb(event: ClipboardEvent) -> None:
         pass
@@ -142,7 +135,6 @@ def test_listen_handle_double_cancelling_returns_false(write_clipboard: WriteCli
 
 
 @pytest.mark.repeat(ITERATIONS)
-@pytest.mark.skipif(is_wayland(), reason="No support for clipboard listening on Wayland")
 def test_listen_handle_inactive_if_unregistered(write_clipboard: WriteClipboard):
     def cb(event: ClipboardEvent) -> None:
         pass

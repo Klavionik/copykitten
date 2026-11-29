@@ -35,8 +35,6 @@ impl Listener for X11 {
                     );
                     return Some(OutEvent::change());
                 }
-                // Skip unexpected events: returning None would end the listening loop,
-                // and there is no event kind worth crashing the watcher thread for.
                 _ => debug!("Ignoring unexpected event: {event:?}"),
             }
         }
