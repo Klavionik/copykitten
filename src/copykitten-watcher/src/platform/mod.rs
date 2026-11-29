@@ -3,6 +3,7 @@ use std::fmt::Debug;
 
 #[cfg(target_os = "macos")]
 mod macos;
+mod wayland;
 #[cfg(windows)]
 mod windows;
 #[cfg(all(
@@ -11,6 +12,7 @@ mod windows;
 ))]
 mod x11;
 
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug)]
 pub enum Platform {
     #[cfg(windows)]
@@ -20,6 +22,7 @@ pub enum Platform {
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
     ))]
     X11(x11::X11),
+    Wayland(wayland::Wayland),
     #[cfg(target_os = "macos")]
     MacOS(macos::MacOS),
 }
@@ -30,7 +33,11 @@ impl Platform {
         not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
     ))]
     pub fn new() -> Result<Self, anyhow::Error> {
-        Ok(Self::X11(x11::X11::new()?))
+        if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+            Ok(Self::Wayland(wayland::Wayland::new()?))
+        } else {
+            Ok(Self::X11(x11::X11::new()?))
+        }
     }
     #[cfg(windows)]
     pub fn new() -> Result<Self, anyhow::Error> {
@@ -49,6 +56,7 @@ impl Platform {
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
             ))]
             Self::X11(p) => p.next_event(),
+            Self::Wayland(p) => p.next_event(),
             #[cfg(windows)]
             Self::Windows(p) => p.next_event(),
             #[cfg(target_os = "macos")]
@@ -67,6 +75,7 @@ impl Platform {
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
             ))]
             Self::X11(p) => p.setup(),
+            Self::Wayland(_) => Ok(()),
             #[cfg(windows)]
             Self::Windows(p) => p.setup(),
             #[cfg(target_os = "macos")]
