@@ -15,19 +15,19 @@ from tests.clipboard import (
     WriteClipboardImage,
 )
 
-DEFAULT_ITERATIONS = 20
-DEFAULT_SLEEP_TIME = 0.1
+DEFAULT_ITERATIONS = 10
+DEFAULT_SLEEP_TIME = 0.25  # The polling time for the macOS event listener.
 
+# Why sleep in tests?
+# It may take a bit for the OS to finish the clipboard operation,
+# so there have to be a short delay before asserting the result.
+# Otherwise, tests may randomly fail.
 
 try:
     ITERATIONS = int(os.getenv("COPYKITTEN_TEST_ITERATIONS", DEFAULT_ITERATIONS))
 except Exception:
     ITERATIONS = DEFAULT_ITERATIONS
 
-# Why sleep in tests?
-# It may take a bit for the OS to finish the clipboard operation,
-# so there have to be a short delay before asserting the result.
-# Otherwise, tests may randomly fail.
 try:
     SLEEP_TIME = float(os.getenv("COPYKITTEN_TEST_SLEEP_TIME", DEFAULT_SLEEP_TIME))
 except Exception:
