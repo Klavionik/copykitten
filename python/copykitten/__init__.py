@@ -145,11 +145,12 @@ def listen(callback: Callable[[ClipboardEvent], None]) -> ListenHandle:
     Returns a handle object that allows for unregistering the callback.
 
     :param callback: A callback function to register.
+    :raises CopykittenError: Raised if failed to start the clipboard watcher thread.
     :return: The registered callback handle.
     """
     return _listen(callback)
 
 
 def clear_listen() -> None:
-    """Remove all the previously registered callbacks."""
+    """Removes all previously registered callbacks."""
     _clear_listen()
