@@ -1,4 +1,5 @@
 import os
+from time import sleep
 from typing import Iterator
 
 import pytest
@@ -78,6 +79,7 @@ def clear_clipboard(clipboard) -> Iterator[None]:
     yield
 
     clipboard.write("")
+    sleep(SLEEP_TIME)
 
 
 @pytest.fixture(autouse=True)
