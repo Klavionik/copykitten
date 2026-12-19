@@ -138,7 +138,6 @@ version = "2.1.0"
 dependencies = [
  "anyhow",
  "chrono",
- "flexi_logger",
  "log",
  "objc2",
  "objc2-app-kit",
