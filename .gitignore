@@ -76,3 +76,6 @@ Taskfile.yml
 
 # Debugging info
 *.pdb
+
+# Ignore macOS VM data
+macos/

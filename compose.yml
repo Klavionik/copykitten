@@ -1,7 +1,7 @@
 # Docker Compose configuration that allows running copykitten test
 # suite on all supported Linux platforms: X11, Wayland, XWayland.
-#
-# It runs tests using only the lowest supported Python version (currently 3.10).
+
+# Plus a macOS VM for development.
 
 x-env: &env
   XDG_RUNTIME_DIR: /tmp/xdg
@@ -24,10 +24,10 @@ services:
       context: .
       args:
         DEPENDENCIES: xvfb xclip x11-utils
+    container_name: copykitten-x11
     environment:
       DISPLAY_SERVER: xvfb
       DISPLAY: :0
-      COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
       <<: *env
     volumes:
      *sources
@@ -38,12 +38,12 @@ services:
       context: .
       args:
         DEPENDENCIES: sway xwayland xclip x11-utils
+    container_name: copykitten-xwayland
     environment:
       # Don't export WAYLAND_DISPLAY to avoid activating wlr-data-control
       # specific backend.
       DISPLAY_SERVER: sway
       DISPLAY: :0
-      COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
       <<: *env
     volumes:
       *sources
@@ -54,6 +54,7 @@ services:
       context: .
       args:
         DEPENDENCIES: sway xwayland wl-clipboard
+    container_name: copykitten-wayland
     environment:
       DISPLAY_SERVER: sway
       XDG_SESSION_TYPE: wayland
@@ -61,3 +62,27 @@ services:
       <<: *env
     volumes:
       *sources
+
+  macos:
+    image: dockurr/macos
+    container_name: copykitten-macos
+    environment:
+      VERSION: "15"
+      RAM_SIZE: "8G"
+      CPU_CORES: "8"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "8006:8006"
+      - "5900:5900/tcp"
+      - "5900:5900/udp"
+      - "2222:22"
+    volumes:
+      - ./macos:/storage
+    restart: unless-stopped
+    stop_grace_period: 2m
+    profiles:
+      - macos
