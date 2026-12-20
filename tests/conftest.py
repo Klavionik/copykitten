@@ -16,7 +16,7 @@ from tests.clipboard import (
 )
 
 DEFAULT_ITERATIONS = 10
-DEFAULT_SLEEP_TIME = 0.25 + 0.15  # The polling time for the macOS event listener plus a leeway.
+DEFAULT_SLEEP_TIME = 0.1
 
 # Why sleep in tests?
 # It may take a bit for the OS to finish the clipboard operation,

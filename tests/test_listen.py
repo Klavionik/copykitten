@@ -1,5 +1,5 @@
 import sys
-from time import sleep
+from time import monotonic, sleep
 
 import pytest
 
@@ -9,6 +9,19 @@ from tests.clipboard import (
     WriteClipboard,
 )
 from tests.conftest import ITERATIONS, SLEEP_TIME
+
+EVENT_TIMEOUT = 3.0
+EVENT_SETTLE_TIME = 0.25
+POLL_INTERVAL = 0.05
+
+
+def wait_for_events(events: list, expected_len: int) -> None:
+    deadline = monotonic() + EVENT_TIMEOUT
+
+    while len(events) < expected_len and monotonic() < deadline:
+        sleep(POLL_INTERVAL)
+
+    sleep(EVENT_SETTLE_TIME)
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -29,10 +42,10 @@ def test_listen_registers_function(write_clipboard: WriteClipboard):
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_events(events, expected_len)
 
-    assert all(isinstance(event, ClipboardEvent) for event in events)
     assert len(events) == expected_len
+    assert all(isinstance(event, ClipboardEvent) for event in events)
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -54,7 +67,7 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_events(listener.events, expected_len)
 
     assert len(listener.events) == expected_len
     assert all(isinstance(event, ClipboardEvent) for event in listener.events)
@@ -74,21 +87,19 @@ def test_callback_error_issues_unraisable_exc(
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
+    expected_exc = ValueError("boom")
 
     def cb(event: ClipboardEvent) -> None:
-        raise ValueError("boom")
+        raise expected_exc
 
     copykitten.listen(cb)
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_events(unraisables, expected_len)
 
     assert len(unraisables) == expected_len
-    unraisable = unraisables.pop()
-
-    assert unraisable.exc_type is ValueError
-    assert str(unraisable.exc_value) == "boom"
+    assert all([unrsbl.exc_value is expected_exc for unrsbl in unraisables])
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -106,14 +117,15 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_events(events, expected_len)
+
     cancelled = handle.cancel()
 
     assert cancelled
     assert len(events) == expected_len
 
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_events(events, expected_len)
 
     assert len(events) == expected_len  # No new event after cancelling.
 
@@ -162,13 +174,11 @@ def test_clear_listen_removes_all_callbacks(write_clipboard: WriteClipboard):
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_events(events, expected_len)
+    assert len(events) == expected_len
 
     copykitten.clear_listen()
 
-    assert len(events) == expected_len
-
     write_clipboard("text")
-    sleep(SLEEP_TIME)
-
+    wait_for_events(events, expected_len)
     assert len(events) == expected_len  # No new events after clearing.
