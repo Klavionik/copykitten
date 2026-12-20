@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 static INIT: OnceLock<()> = OnceLock::new();
 
 pub fn is_enabled() -> bool {
-    std::env::var_os("COPYKITTEN_DEBUG").is_some()
+    std::env::var_os("COPYKITTEN_DEBUG").is_some_and(|value| !value.is_empty())
 }
 
 pub fn init() {
