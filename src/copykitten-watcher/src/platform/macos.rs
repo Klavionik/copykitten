@@ -43,7 +43,7 @@ impl Listener for MacOS {
             }
 
             debug!("Sleep...");
-            sleep(Duration::from_millis(250));
+            sleep(Duration::from_millis(200));
         }
     }
 }
