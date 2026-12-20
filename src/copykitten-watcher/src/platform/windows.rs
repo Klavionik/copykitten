@@ -1,6 +1,5 @@
 use crate::{Event, platform::Listener};
-use log::debug;
-use std::fmt::Debug;
+use log::{debug, error};
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::DataExchange::{
     AddClipboardFormatListener, RemoveClipboardFormatListener,
@@ -80,33 +79,45 @@ impl Listener for Windows {
         // Allocate memory for the incoming message.
         let mut msg = MSG::default();
 
-        // Block until a new WM_CLIPBOARDUPDATE message arrive.
-        let ok = unsafe {
+        // Block until a new WM_CLIPBOARDUPDATE (or WM_QUIT) message arrive.
+        // GetMessageW returns BOOL: a positive value if a message is retrieved,
+        // 0 if WM_QUIT is retrieved, and -1 on an error, in which case
+        // the message contents are undefined.
+        let result = unsafe {
             GetMessageW(
                 &mut msg,
                 self.hwnd(),
                 WM_CLIPBOARDUPDATE,
                 WM_CLIPBOARDUPDATE,
             )
-            .as_bool()
         };
-        let msg = Message(msg);
-        debug!("Received new message");
 
-        if ok {
-            match msg.0.message {
-                WM_CLIPBOARDUPDATE => {
-                    debug!("Clipboard update event");
-                    let event = Event::change();
-                    return Some(event);
-                }
-                _ => {
-                    debug!("Another type of message: {:?}", msg.0.message)
+        match result.0 {
+            -1 => {
+                error!("GetMessageW failed, stop the clipboard watcher.");
+                None
+            }
+            0 => {
+                debug!("Received WM_QUIT, stop the clipboard watcher.");
+                None
+            }
+            _ => {
+                let msg = Message(msg);
+                debug!("Received new message");
+
+                match msg.0.message {
+                    WM_CLIPBOARDUPDATE => {
+                        debug!("Clipboard update event");
+                        let event = Event::change();
+                        Some(event)
+                    }
+                    _ => {
+                        debug!("Another type of message: {:?}", msg.0.message);
+                        None
+                    }
                 }
             }
         }
-
-        None
     }
 }
 
