@@ -18,7 +18,18 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | sh -s -- -y --profile minimal --default-toolchain stable
 ENV PATH=/root/.cargo/bin:$PATH
 
-COPY requirements-dev.txt pyproject.toml Cargo.toml Cargo.lock README.md $WORKDIR/
+# Pre-populate the cargo cache. Fetching a workspace requires every
+# member manifest to be present, so copy them and stub their sources.
+
+COPY Cargo.toml Cargo.lock $WORKDIR/
+COPY src/copykitten/Cargo.toml $WORKDIR/src/copykitten/
+COPY src/copykitten-watcher/Cargo.toml $WORKDIR/src/copykitten-watcher/
+RUN mkdir -p src/copykitten/src src/copykitten-watcher/src \
+    && touch src/copykitten/src/lib.rs src/copykitten-watcher/src/lib.rs \
+    && cargo fetch \
+    && rm -rf src
+
+COPY requirements-dev.txt pyproject.toml README.md $WORKDIR/
 RUN uv venv --python 3.10 .venv && uv pip install -r requirements-dev.txt --python .venv
 
 # Install platform-specific dependencies.
