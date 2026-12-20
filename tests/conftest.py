@@ -17,6 +17,7 @@ from tests.clipboard import (
 
 DEFAULT_ITERATIONS = 10
 DEFAULT_SLEEP_TIME = 0.1
+SLEEP_AFTER_CLEAR = 0.25
 
 # Why sleep in tests?
 # It may take a bit for the OS to finish the clipboard operation,
@@ -79,7 +80,7 @@ def clear_clipboard(clipboard) -> Iterator[None]:
     yield
 
     clipboard.write("")
-    sleep(SLEEP_TIME)
+    sleep(SLEEP_AFTER_CLEAR)
 
 
 @pytest.fixture(autouse=True)
