@@ -23,9 +23,9 @@ pub struct X11 {
 }
 
 impl Listener for X11 {
-    fn next_event(&mut self) -> Option<OutEvent> {
+    fn next_event(&mut self) -> Result<Option<OutEvent>, anyhow::Error> {
         loop {
-            let event = self.conn.wait_for_event().ok()?;
+            let event = self.conn.wait_for_event()?;
 
             match event {
                 Event::XfixesSelectionNotify(event) => {
@@ -33,7 +33,7 @@ impl Listener for X11 {
                         "Received SelectionNotify: {:?} {:?}",
                         event.timestamp, event.selection_timestamp
                     );
-                    return Some(OutEvent::change());
+                    return Ok(Some(OutEvent::change()));
                 }
                 _ => debug!("Ignoring unexpected event: {event:?}"),
             }

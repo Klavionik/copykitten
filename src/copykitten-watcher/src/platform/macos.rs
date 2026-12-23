@@ -20,7 +20,7 @@ impl MacOS {
 }
 
 impl Listener for MacOS {
-    fn next_event(&mut self) -> Option<Event> {
+    fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error> {
         let pasteboard = NSPasteboard::generalPasteboard();
         debug!("Acquired pasteboard");
         debug!("Last change count: {:?}", self.last_change_count);
@@ -35,7 +35,7 @@ impl Listener for MacOS {
 
                     debug!("Updated change count from {last_change_count} to {change_count}");
                     debug!("There was a change, emit an event");
-                    return Some(Event::change());
+                    return Ok(Some(Event::change()));
                 }
             } else {
                 debug!("No previous count, store {change_count}");

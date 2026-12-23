@@ -1,14 +1,15 @@
-use crate::raise_exc;
+use crate::{raise_exc, to_exc};
 use chrono::{DateTime, Utc};
 use copykitten_watcher::event::{Event, EventKind};
 use indexmap::IndexMap;
 use log::{debug, error};
 use pyo3::{Py, PyAny, PyErr, PyResult, Python, pyclass, pyfunction, pymethods};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use uuid::Uuid;
 
 static CALLBACKS: OnceLock<Mutex<IndexMap<Uuid, Py<PyAny>>>> = OnceLock::new();
-static WATCHER_RUNNING: OnceLock<bool> = OnceLock::new();
+static WATCHER_RUNNING: AtomicBool = AtomicBool::new(false);
 
 #[pyclass]
 pub struct ClipboardEvent {
@@ -97,14 +98,24 @@ fn get_callbacks() -> Result<MutexGuard<'static, IndexMap<Uuid, Py<PyAny>>>, PyE
         .map_err(|_| raise_exc("Cannot acquire a lock on callbacks, the lock is poisoned."))
 }
 
-fn ensure_watcher_running() -> bool {
-    *WATCHER_RUNNING.get_or_init(start_watcher)
+fn ensure_watcher_running() -> Result<(), String> {
+    if WATCHER_RUNNING.load(Ordering::Acquire) {
+        return Ok(());
+    }
+
+    // Don't latch a failed start, so a later call can retry it.
+    let result = start_watcher();
+    WATCHER_RUNNING.store(result.is_ok(), Ordering::Release);
+
+    result
 }
 
 #[pyfunction]
 pub fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
-    if !ensure_watcher_running() {
-        return Err(raise_exc("Couldn't spawn the clipboard watcher."));
+    if let Err(message) = ensure_watcher_running() {
+        return Err(to_exc(format!(
+            "Couldn't spawn the clipboard watcher: {message}"
+        )));
     }
 
     let mut callbacks = get_callbacks()?;
@@ -129,7 +140,7 @@ pub fn clear_listen() -> PyResult<()> {
     Ok(())
 }
 
-fn start_watcher() -> bool {
+fn start_watcher() -> Result<(), String> {
     let cb = |e: &Event| {
         debug!("Received event.");
 
@@ -156,7 +167,5 @@ fn start_watcher() -> bool {
         });
     };
 
-    copykitten_watcher::spawn(cb)
-        .map_err(|e| error!("Couldn't spawn the clipboard watcher: {e}"))
-        .is_ok()
+    copykitten_watcher::spawn(cb).map_err(|error| error.to_string())
 }

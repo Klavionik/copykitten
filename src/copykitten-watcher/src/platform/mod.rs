@@ -58,8 +58,7 @@ impl Platform {
         Ok(Self::MacOS(macos::MacOS::new()))
     }
 
-    // TODO: Seems more like a private method.
-    pub fn next_event(&mut self) -> Option<Event> {
+    pub(crate) fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error> {
         match self {
             #[cfg(all(
                 unix,
@@ -76,10 +75,6 @@ impl Platform {
             #[cfg(target_os = "macos")]
             Self::MacOS(p) => p.next_event(),
         }
-    }
-
-    pub fn listen(&mut self) -> impl Iterator<Item = Event> + '_ {
-        std::iter::from_fn(move || self.next_event())
     }
 
     pub fn setup(&mut self) -> Result<(), anyhow::Error> {
@@ -103,5 +98,5 @@ impl Platform {
 }
 
 trait Listener: Debug {
-    fn next_event(&mut self) -> Option<Event>;
+    fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error>;
 }

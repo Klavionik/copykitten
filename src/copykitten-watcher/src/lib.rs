@@ -2,10 +2,9 @@ pub mod event;
 mod platform;
 
 use event::Event;
-use log::debug;
+use log::{debug, error};
 pub use platform::Platform;
 use std::thread;
-use std::thread::JoinHandle;
 
 pub struct Watcher {
     callback: Box<dyn FnMut(&Event) + Send + 'static>,
@@ -24,9 +23,10 @@ impl Watcher {
 
     pub fn run(&mut self) -> Result<(), anyhow::Error> {
         self.platform.setup()?;
+
         debug!("Run clipboard watcher using {:?}", self.platform);
 
-        for event in self.platform.listen() {
+        while let Some(event) = self.platform.next_event()? {
             (self.callback)(&event)
         }
 
@@ -35,16 +35,20 @@ impl Watcher {
         Ok(())
     }
 
-    pub fn spawn(mut self) -> Result<JoinHandle<Result<(), anyhow::Error>>, anyhow::Error> {
-        Ok(thread::Builder::new()
+    pub fn spawn(mut self) -> Result<(), anyhow::Error> {
+        let _ = thread::Builder::new()
             .name("copykitten-watcher".to_string())
-            .spawn(move || self.run())?)
+            .spawn(move || {
+                if let Err(error) = self.run() {
+                    error!("The clipboard watcher stopped with an error: {error}");
+                }
+            })?;
+
+        Ok(())
     }
 }
 
-pub fn spawn(
-    cb: impl FnMut(&Event) + Send + 'static,
-) -> Result<JoinHandle<Result<(), anyhow::Error>>, anyhow::Error> {
+pub fn spawn(cb: impl FnMut(&Event) + Send + 'static) -> Result<(), anyhow::Error> {
     let platform = Platform::new()?;
     let watcher = Watcher::new(cb, platform);
 

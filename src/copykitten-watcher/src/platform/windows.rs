@@ -1,6 +1,6 @@
 use crate::{Event, platform::Listener};
-use log::{debug, error};
-use windows::Win32::Foundation::HWND;
+use log::debug;
+use windows::Win32::Foundation::{GetLastError, HWND};
 use windows::Win32::System::DataExchange::{
     AddClipboardFormatListener, RemoveClipboardFormatListener,
 };
@@ -75,7 +75,7 @@ impl Drop for Message {
 }
 
 impl Listener for Windows {
-    fn next_event(&mut self) -> Option<Event> {
+    fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error> {
         // Allocate memory for the incoming message.
         let mut msg = MSG::default();
 
@@ -94,12 +94,15 @@ impl Listener for Windows {
 
         match result.0 {
             -1 => {
-                error!("GetMessageW failed, stop the clipboard watcher.");
-                None
+                let code = unsafe { GetLastError() };
+                Err(anyhow::anyhow!(
+                    "GetMessageW failed with Windows error {}.",
+                    code.0
+                ))
             }
             0 => {
                 debug!("Received WM_QUIT, stop the clipboard watcher.");
-                None
+                Ok(None)
             }
             _ => {
                 let msg = Message(msg);
@@ -109,11 +112,11 @@ impl Listener for Windows {
                     WM_CLIPBOARDUPDATE => {
                         debug!("Clipboard update event");
                         let event = Event::change();
-                        Some(event)
+                        Ok(Some(event))
                     }
                     _ => {
                         debug!("Another type of message: {:?}", msg.0.message);
-                        None
+                        Ok(None)
                     }
                 }
             }

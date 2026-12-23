@@ -27,12 +27,17 @@ impl Wayland {
 }
 
 impl Listener for Wayland {
-    fn next_event(&mut self) -> Option<Event> {
+    fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error> {
         loop {
-            let event = self.wl_watcher.next_event().ok()??;
+            // Propagate compositor/protocol errors instead of silently
+            // ending the event loop; `Ok(None)` means the watcher was
+            // canceled, so stop gracefully.
+            let Some(event) = self.wl_watcher.next_event()? else {
+                return Ok(None);
+            };
 
             match event {
-                ClipboardEvent::Changed { .. } => return Some(Event::change()),
+                ClipboardEvent::Changed { .. } => return Ok(Some(Event::change())),
                 _ => debug!("Ignoring unexpected event."),
             }
         }
