@@ -14,9 +14,9 @@ from tests.clipboard import (
     WriteClipboard,
     WriteClipboardFileList,
     WriteClipboardImage,
-    is_wayland,
 )
 from tests.conftest import ITERATIONS, SLEEP_TIME
+from tests.helpers import is_wayland
 
 
 @pytest.mark.repeat(ITERATIONS)

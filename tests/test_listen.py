@@ -5,10 +5,9 @@ import pytest
 
 import copykitten
 from copykitten import ClipboardEvent
-from tests.clipboard import (
-    WriteClipboard,
-)
+from tests.clipboard import WriteClipboard
 from tests.conftest import ITERATIONS, SLEEP_TIME
+from tests.helpers import is_windows
 
 EVENT_TIMEOUT = 3.0
 EVENT_SETTLE_TIME = 0.25
@@ -33,7 +32,7 @@ def test_registers_function(write_clipboard: WriteClipboard):
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 3 if sys.platform == "win32" else 1
+    expected_len = 3 if is_windows() else 1
 
     handle = copykitten.listen(cb)
     sleep(SLEEP_TIME)
@@ -58,7 +57,7 @@ def test_registers_multiple_callbacks(write_clipboard: WriteClipboard):
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 6 if sys.platform == "win32" else 2
+    expected_len = 6 if is_windows() else 2
 
     handle = copykitten.listen(cb)
     handle_1 = copykitten.listen(cb_1)
@@ -87,10 +86,8 @@ def test_callbacks_called_in_registration_order(write_clipboard: WriteClipboard)
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 6 if sys.platform == "win32" else 2
-    expected_events = (
-        ["cb", "cb_1", "cb", "cb_1", "cb", "cb_1"] if sys.platform == "win32" else ["cb", "cb_1"]
-    )
+    expected_len = 6 if is_windows() else 2
+    expected_events = ["cb", "cb_1", "cb", "cb_1", "cb", "cb_1"] if is_windows() else ["cb", "cb_1"]
 
     handle = copykitten.listen(cb)
     handle_1 = copykitten.listen(cb_1)
@@ -119,7 +116,7 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 3 if sys.platform == "win32" else 1
+    expected_len = 3 if is_windows() else 1
 
     handle = copykitten.listen(listener.on_change)
     sleep(SLEEP_TIME)
@@ -145,7 +142,7 @@ def test_callback_error_issues_unraisable_exc(
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 3 if sys.platform == "win32" else 1
+    expected_len = 3 if is_windows() else 1
     expected_exc = ValueError("boom")
 
     def cb(event: ClipboardEvent) -> None:
@@ -172,7 +169,7 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 3 if sys.platform == "win32" else 1
+    expected_len = 3 if is_windows() else 1
 
     handle = copykitten.listen(cb)
     sleep(SLEEP_TIME)
