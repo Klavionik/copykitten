@@ -1,6 +1,5 @@
 use crate::event::Event;
 use crate::platform::Listener;
-use log::debug;
 use std::fmt::{Debug, Formatter};
 use wl_clipboard_rs::paste::Seat;
 use wl_clipboard_rs::watch::{ClipboardEvent, ClipboardType, Watcher};
@@ -28,17 +27,16 @@ impl Wayland {
 
 impl Listener for Wayland {
     fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error> {
-        loop {
-            // Propagate compositor/protocol errors instead of silently
-            // ending the event loop; `Ok(None)` means the watcher was
-            // canceled, so stop gracefully.
-            let Some(event) = self.wl_watcher.next_event()? else {
-                return Ok(None);
-            };
+        // Propagate compositor/protocol errors instead of silently
+        // ending the event loop; `Ok(None)` means the watcher was
+        // canceled, so stop gracefully.
+        let Some(event) = self.wl_watcher.next_event()? else {
+            return Ok(None);
+        };
 
-            match event {
-                ClipboardEvent::Changed { .. } => return Ok(Some(Event::change())),
-                _ => debug!("Ignoring unexpected event."),
+        match event {
+            ClipboardEvent::Changed { .. } | ClipboardEvent::Cleared { .. } => {
+                Ok(Some(Event::change()))
             }
         }
     }
