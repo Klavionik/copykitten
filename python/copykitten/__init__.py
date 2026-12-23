@@ -7,7 +7,6 @@ from typing import List, Tuple, Union
 
 from ._copykitten import ClipboardEvent, CopykittenError, ListenHandle
 from ._copykitten import clear as _clear
-from ._copykitten import clear_listen as _clear_listen
 from ._copykitten import copy as _copy
 from ._copykitten import copy_file_list as _copy_file_list
 from ._copykitten import copy_file_list_wait as _copy_file_list_wait
@@ -145,12 +144,7 @@ def listen(callback: Callable[[ClipboardEvent], None]) -> ListenHandle:
     Returns a handle object that allows for unregistering the callback.
 
     :param callback: A callback function to register.
-    :raises CopykittenError: Raised if failed to start the clipboard watcher thread.
+    :raises CopykittenError: Raised if the clipboard watcher failed to start.
     :return: The registered callback handle.
     """
     return _listen(callback)
-
-
-def clear_listen() -> None:
-    """Removes all previously registered callbacks."""
-    _clear_listen()

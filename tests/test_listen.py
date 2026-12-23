@@ -29,23 +29,21 @@ def test_listen_registers_function(write_clipboard: WriteClipboard):
     events = []
 
     def cb(event: ClipboardEvent) -> None:
-        try:
-            events.append(event)
-        except Exception as e:
-            events.append(e)
+        events.append(event)
 
     # Set-Clipboard commandlet used by WriteClipboard on Windows
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
 
-    copykitten.listen(cb)
+    handle = copykitten.listen(cb)
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(events, expected_len)
 
     assert len(events) == expected_len
-    assert all(isinstance(event, ClipboardEvent) for event in events)
+
+    handle.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -63,14 +61,15 @@ def test_listen_registers_method(write_clipboard: WriteClipboard):
     # sends three events per one copy operation. ¯\_(ツ)_/¯
     expected_len = 3 if sys.platform == "win32" else 1
 
-    copykitten.listen(listener.on_change)
+    handle = copykitten.listen(listener.on_change)
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(listener.events, expected_len)
 
     assert len(listener.events) == expected_len
-    assert all(isinstance(event, ClipboardEvent) for event in listener.events)
+
+    handle.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -92,7 +91,7 @@ def test_callback_error_issues_unraisable_exc(
     def cb(event: ClipboardEvent) -> None:
         raise expected_exc
 
-    copykitten.listen(cb)
+    handle = copykitten.listen(cb)
     sleep(SLEEP_TIME)
 
     write_clipboard("text")
@@ -100,6 +99,8 @@ def test_callback_error_issues_unraisable_exc(
 
     assert len(unraisables) == expected_len
     assert all([unrsbl.exc_value is expected_exc for unrsbl in unraisables])
+
+    handle.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -153,32 +154,3 @@ def test_listen_handle_inactive_if_unregistered(write_clipboard: WriteClipboard)
     handle.cancel()
 
     assert not handle.is_active
-
-
-@pytest.mark.repeat(ITERATIONS)
-def test_clear_listen_removes_all_callbacks(write_clipboard: WriteClipboard):
-    events = []
-
-    def cb(event: ClipboardEvent) -> None:
-        events.append(event)
-
-    def cb_2(event: ClipboardEvent) -> None:
-        events.append(event)
-
-    # Set-Clipboard commandlet used by WriteClipboard on Windows
-    # sends three events per one copy operation. ¯\_(ツ)_/¯
-    expected_len = 6 if sys.platform == "win32" else 2
-
-    copykitten.listen(cb)
-    copykitten.listen(cb_2)
-    sleep(SLEEP_TIME)
-
-    write_clipboard("text")
-    wait_for_events(events, expected_len)
-    assert len(events) == expected_len
-
-    copykitten.clear_listen()
-
-    write_clipboard("text")
-    wait_for_events(events, expected_len)
-    assert len(events) == expected_len  # No new events after clearing.

@@ -189,7 +189,6 @@ fn _copykitten(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(paste_image, module)?)?;
     module.add_function(wrap_pyfunction!(paste_file_list, module)?)?;
     module.add_function(wrap_pyfunction!(listen::listen, module)?)?;
-    module.add_function(wrap_pyfunction!(listen::clear_listen, module)?)?;
     module.add_class::<listen::ListenHandle>()?;
     module.add_class::<listen::ClipboardEvent>()?;
 

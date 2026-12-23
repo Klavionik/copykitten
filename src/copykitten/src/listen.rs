@@ -130,16 +130,6 @@ pub fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
     })
 }
 
-#[pyfunction]
-pub fn clear_listen() -> PyResult<()> {
-    let mut callbacks = get_callbacks()?;
-    debug!("Removing {} callbacks.", callbacks.len());
-
-    callbacks.clear();
-
-    Ok(())
-}
-
 fn start_watcher() -> Result<(), String> {
     let cb = |e: &Event| {
         debug!("Received event.");
