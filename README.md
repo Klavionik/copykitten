@@ -122,9 +122,10 @@ The callback receives a `ClipboardEvent` object with `timestamp` holding
 the time of the change.
 
 `listen` returns a handle tied to the registered callback. You can use its `cancel`
-method to unregister the callback; `is_active` indicates whether the callback is
-still registered.
+method to unregister the callback and the `is_active` property indicates whether the
+callback is still registered.
 
+The callbacks are run in the order of their registration.
 
 ## Detach mode
 Both `copy` and `copy_image` functions support an optional keyword-only bool parameter `detach` (defaults to `False`).

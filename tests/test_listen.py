@@ -25,7 +25,7 @@ def wait_for_events(events: list, expected_len: int) -> None:
 
 
 @pytest.mark.repeat(ITERATIONS)
-def test_listen_registers_function(write_clipboard: WriteClipboard):
+def test_registers_function(write_clipboard: WriteClipboard):
     events = []
 
     def cb(event: ClipboardEvent) -> None:
@@ -44,6 +44,66 @@ def test_listen_registers_function(write_clipboard: WriteClipboard):
     assert len(events) == expected_len
 
     handle.cancel()
+
+
+@pytest.mark.repeat(ITERATIONS)
+def test_registers_multiple_callbacks(write_clipboard: WriteClipboard):
+    events = []
+
+    def cb(event: ClipboardEvent) -> None:
+        events.append("cb")
+
+    def cb_1(event: ClipboardEvent) -> None:
+        events.append("cb_1")
+
+    # Set-Clipboard commandlet used by WriteClipboard on Windows
+    # sends three events per one copy operation. ¯\_(ツ)_/¯
+    expected_len = 6 if sys.platform == "win32" else 2
+
+    handle = copykitten.listen(cb)
+    handle_1 = copykitten.listen(cb_1)
+    sleep(SLEEP_TIME)
+
+    write_clipboard("text")
+    wait_for_events(events, expected_len)
+
+    assert len(events) == expected_len
+    assert events.count("cb") == expected_len / 2
+    assert events.count("cb_1") == expected_len / 2
+
+    handle.cancel()
+    handle_1.cancel()
+
+
+@pytest.mark.repeat(ITERATIONS)
+def test_callbacks_called_in_registration_order(write_clipboard: WriteClipboard):
+    events = []
+
+    def cb(event: ClipboardEvent) -> None:
+        events.append("cb")
+
+    def cb_1(event: ClipboardEvent) -> None:
+        events.append("cb_1")
+
+    # Set-Clipboard commandlet used by WriteClipboard on Windows
+    # sends three events per one copy operation. ¯\_(ツ)_/¯
+    expected_len = 6 if sys.platform == "win32" else 2
+    expected_events = (
+        ["cb", "cb_1", "cb", "cb_1", "cb", "cb_1"] if sys.platform == "win32" else ["cb", "cb_1"]
+    )
+
+    handle = copykitten.listen(cb)
+    handle_1 = copykitten.listen(cb_1)
+    sleep(SLEEP_TIME)
+
+    write_clipboard("text")
+    wait_for_events(events, expected_len)
+
+    assert len(events) == expected_len
+    assert events == expected_events
+
+    handle.cancel()
+    handle_1.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
