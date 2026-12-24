@@ -1,3 +1,7 @@
+/// macOS backend for copykitten-watcher.
+///
+/// On ``next_event``, polls the system pasteboard's change count
+/// and emits an event once it changes (macOS offers no clipboard change notifications).
 use crate::event::Event;
 use crate::platform::Listener;
 use log::debug;

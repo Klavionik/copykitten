@@ -1,3 +1,8 @@
+/// Windows backend for copykitten-watcher.
+///
+/// On ``setup``, creates a hidden message-only window and subscribes it
+/// to the clipboard change notifications.
+/// On ``next_event`` blocks, waiting for a ``WM_CLIPBOARDUPDATE`` message.
 use crate::{Event, platform::Listener};
 use log::debug;
 use windows::Win32::Foundation::{GetLastError, HWND};
@@ -26,7 +31,7 @@ impl Windows {
         // Create a UTF-16 string with the name of the window class.
         // Here we use the built-in system Static class. That way we
         // don't have to register our own window class and
-        // define a window procedure, making things easier.
+        // define a window procedure, making the whole thing easier.
         let class_name = w!("STATIC");
 
         let hwnd = unsafe {
@@ -52,7 +57,7 @@ impl Windows {
             hwnd
         };
 
-        // Store the actual window handle.
+        // Store the window handle as an isize because HWND type is not Send.
         self.hwnd = Some(hwnd.0 as _);
 
         Ok(())
@@ -63,6 +68,10 @@ impl Windows {
     }
 }
 
+// This struct exists as a RAII guard for dispatching the messages
+// we pop off the queue to the window procedure.
+// Doesn't do much right now: we receive only clipboard updates which have no default processing
+// defined, and we don't have a custom window procedure too. But may be useful in the future.
 struct Message(MSG);
 
 impl Drop for Message {
@@ -80,10 +89,7 @@ impl Listener for Windows {
         let mut msg = MSG::default();
 
         // Block until a new WM_CLIPBOARDUPDATE (or WM_QUIT) message arrive.
-        // GetMessageW returns BOOL: a positive value if a message is retrieved,
-        // 0 if WM_QUIT is retrieved, and -1 on an error, in which case
-        // the message contents are undefined.
-        let result = unsafe {
+        let bool = unsafe {
             GetMessageW(
                 &mut msg,
                 self.hwnd(),
@@ -92,7 +98,9 @@ impl Listener for Windows {
             )
         };
 
-        match result.0 {
+        // GetMessageW returns BOOL: a positive value if a message is retrieved,
+        // 0 if WM_QUIT is retrieved, and -1 on an error.
+        match bool.0 {
             -1 => {
                 let code = unsafe { GetLastError() };
                 Err(anyhow::anyhow!(

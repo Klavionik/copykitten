@@ -49,10 +49,10 @@ impl X11 {
             .roots
             .get(screen_num)
             .ok_or_else(|| anyhow::Error::msg("Could not get the screen."))?;
-        let win_id = conn.generate_id()?;
+        let window_id = conn.generate_id()?;
         conn.create_window(
             COPY_DEPTH_FROM_PARENT,
-            win_id,
+            window_id,
             screen.root,
             0,
             0,
@@ -65,18 +65,14 @@ impl X11 {
         )?
         .check()?;
 
-        conn.xfixes_query_version(5, 0)?.reply()?;
-
         debug!("Acquired X11 connection and created a dummy window");
 
-        Ok(Self {
-            window_id: win_id,
-            conn,
-        })
+        Ok(Self { window_id, conn })
     }
 
     pub fn setup(&mut self) -> Result<(), anyhow::Error> {
         debug!("Set up the clipboard selection listener");
+        self.conn.xfixes_query_version(5, 0)?.reply()?;
 
         let clipboard = self.get_clipboard_atom()?;
 
@@ -111,10 +107,6 @@ impl Debug for X11 {
     }
 }
 
-// I guess it's not strictly necessary to have Drop implemented
-// when the watcher lives until the Python process exits, where
-// it gets dropped anyway.
-// Still, let's have it.
 impl Drop for X11 {
     fn drop(&mut self) {
         let _ = self.conn.destroy_window(self.window_id);

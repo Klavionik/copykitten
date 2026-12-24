@@ -1,4 +1,4 @@
-use crate::{raise_exc, to_exc};
+use crate::helpers::{raise_exc, to_exc};
 use chrono::{DateTime, Utc};
 use copykitten_watcher::event::{Event, EventKind};
 use indexmap::IndexMap;
@@ -98,7 +98,7 @@ fn get_callbacks() -> Result<MutexGuard<'static, IndexMap<Uuid, Py<PyAny>>>, PyE
         .map_err(|_| raise_exc("Cannot acquire a lock on callbacks, the lock is poisoned."))
 }
 
-fn ensure_watcher_running() -> Result<(), String> {
+fn ensure_watcher_running() -> Result<(), PyErr> {
     if WATCHER_RUNNING.load(Ordering::Acquire) {
         return Ok(());
     }
@@ -107,16 +107,17 @@ fn ensure_watcher_running() -> Result<(), String> {
     let result = start_watcher();
     WATCHER_RUNNING.store(result.is_ok(), Ordering::Release);
 
-    result
+    if let Err(message) = result {
+        let exc_text = format!("Couldn't spawn the clipboard watcher: {message}");
+        return Err(to_exc(exc_text));
+    }
+
+    Ok(())
 }
 
 #[pyfunction]
 pub fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
-    if let Err(message) = ensure_watcher_running() {
-        return Err(to_exc(format!(
-            "Couldn't spawn the clipboard watcher: {message}"
-        )));
-    }
+    ensure_watcher_running()?;
 
     let mut callbacks = get_callbacks()?;
 
@@ -130,29 +131,32 @@ pub fn listen(callback: Py<PyAny>) -> PyResult<ListenHandle> {
     })
 }
 
+fn make_snapshot(py: Python) -> Vec<(Uuid, Py<PyAny>)> {
+    match get_callbacks() {
+        Ok(guard) => {
+            if guard.is_empty() {
+                debug!("No callbacks registered, skip event.");
+                return vec![];
+            }
+
+            guard
+                .iter()
+                .map(|(id, cb)| (*id, cb.clone_ref(py)))
+                .collect::<Vec<_>>()
+        }
+        Err(_) => {
+            error!("Callbacks lock is poisoned.");
+            vec![]
+        }
+    }
+}
+
 fn start_watcher() -> Result<(), String> {
     let cb = |e: &Event| {
         debug!("Received event.");
 
         Python::try_attach(|py| {
-            let callbacks = match get_callbacks() {
-                Ok(guard) => {
-                    if guard.is_empty() {
-                        debug!("No callbacks registered, skip event.");
-                        return;
-                    }
-
-                    guard
-                        .iter()
-                        .map(|(id, cb)| (*id, cb.clone_ref(py)))
-                        .collect::<Vec<_>>()
-                }
-                Err(_) => {
-                    error!("Callbacks lock is poisoned.");
-                    return;
-                }
-            };
-
+            let callbacks = make_snapshot(py);
             callbacks.iter().for_each(|cb| run_callback(py, cb, e));
         });
     };

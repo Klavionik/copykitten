@@ -83,7 +83,7 @@ impl Platform {
                 unix,
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))
             ))]
-            Self::X11(p) => p.setup(),
+            Self::X11(_) => Ok(()),
             #[cfg(all(
                 unix,
                 not(any(target_os = "macos", target_os = "android", target_os = "emscripten"))

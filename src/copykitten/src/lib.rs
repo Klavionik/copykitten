@@ -1,3 +1,4 @@
+mod helpers;
 mod listen;
 mod logging;
 
@@ -7,13 +8,13 @@ extern crate core;
 use arboard::SetExtLinux;
 #[cfg(target_os = "linux")]
 use daemonize::{Daemonize, Outcome};
+use helpers::{raise_exc, to_exc};
 use pyo3::create_exception;
 use pyo3::prelude::*;
 use std::borrow::Cow;
 #[cfg(target_os = "linux")]
 use std::fs::File;
 use std::sync::{LazyLock, Mutex, MutexGuard};
-
 create_exception!(copykitten, CopykittenError, pyo3::exceptions::PyException);
 
 static CLIPBOARD: LazyLock<Option<Mutex<arboard::Clipboard>>> = LazyLock::new(initialize_clipboard);
@@ -21,14 +22,6 @@ static CLIPBOARD: LazyLock<Option<Mutex<arboard::Clipboard>>> = LazyLock::new(in
 fn initialize_clipboard() -> Option<Mutex<arboard::Clipboard>> {
     let maybe_clipboard = arboard::Clipboard::new().ok();
     maybe_clipboard.map(Mutex::new)
-}
-
-fn raise_exc(text: &'static str) -> PyErr {
-    CopykittenError::new_err(text)
-}
-
-fn to_exc<E: ToString>(err: E) -> PyErr {
-    CopykittenError::new_err(err.to_string())
 }
 
 fn get_clipboard() -> Result<MutexGuard<'static, arboard::Clipboard>, PyErr> {

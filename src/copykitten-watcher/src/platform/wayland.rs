@@ -1,3 +1,11 @@
+/// Wayland backend for copykitten-watcher.
+///
+/// On construction, spawns a clipboard watcher via ``wl_clipboard_rs``.
+/// On ``setup``, skips the first event, which only reports the current
+/// selection state and not an actual change.
+/// On ``next_event`` blocks, waiting for a clipboard change.
+///
+/// **Note**: watches the regular clipboard only, not the primary selection.
 use crate::event::Event;
 use crate::platform::Listener;
 use std::fmt::{Debug, Formatter};
@@ -27,9 +35,6 @@ impl Wayland {
 
 impl Listener for Wayland {
     fn next_event(&mut self) -> Result<Option<Event>, anyhow::Error> {
-        // Propagate compositor/protocol errors instead of silently
-        // ending the event loop; `Ok(None)` means the watcher was
-        // canceled, so stop gracefully.
         let Some(event) = self.wl_watcher.next_event()? else {
             return Ok(None);
         };

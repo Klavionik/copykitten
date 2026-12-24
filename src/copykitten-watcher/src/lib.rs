@@ -11,8 +11,6 @@ pub struct Watcher {
     platform: Platform,
 }
 
-// TODO: Potential option: ignore operations made by this process.
-// TODO: Potential option: deduplicate by the sequence ID.
 impl Watcher {
     pub fn new(callback: impl FnMut(&Event) + Send + 'static, platform: Platform) -> Self {
         Self {
