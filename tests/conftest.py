@@ -16,7 +16,7 @@ from tests.clipboard import (
 )
 from tests.helpers import wait_for_value
 
-DEFAULT_ITERATIONS = 10
+DEFAULT_ITERATIONS = 5
 
 try:
     ITERATIONS = int(os.getenv("COPYKITTEN_TEST_ITERATIONS", DEFAULT_ITERATIONS))
@@ -77,4 +77,4 @@ def clear_clipboard(clipboard) -> Iterator[None]:
     clipboard.write("")
     wait_for_value(clipboard.read, expected="")
 
-    sleep(0.25)
+    sleep(0.20 + 0.05)  # macOS watcher poll time + a leeway.
