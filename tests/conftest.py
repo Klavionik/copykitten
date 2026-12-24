@@ -16,7 +16,7 @@ from tests.clipboard import (
 )
 
 DEFAULT_ITERATIONS = 10
-DEFAULT_SLEEP_TIME = 0.1
+DEFAULT_SLEEP_TIME = 0.2
 SLEEP_AFTER_CLEAR = 0.25
 
 # Why sleep in tests?
