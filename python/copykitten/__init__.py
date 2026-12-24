@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import os
 import pathlib
+from collections.abc import Callable
 from typing import List, Tuple, Union
 
-from ._copykitten import CopykittenError
+from ._copykitten import ClipboardEvent, CopykittenError, ListenHandle
 from ._copykitten import clear as _clear
 from ._copykitten import copy as _copy
 from ._copykitten import copy_file_list as _copy_file_list
@@ -12,6 +13,7 @@ from ._copykitten import copy_file_list_wait as _copy_file_list_wait
 from ._copykitten import copy_image as _copy_image
 from ._copykitten import copy_image_wait as _copy_image_wait
 from ._copykitten import copy_wait as _copy_wait
+from ._copykitten import listen as _listen
 from ._copykitten import paste as _paste
 from ._copykitten import paste_file_list as _paste_file_list
 from ._copykitten import paste_image as _paste_image
@@ -24,6 +26,9 @@ __all__ = [
     "paste_image",
     "copy_paths",
     "paste_paths",
+    "listen",
+    "ClipboardEvent",
+    "ListenHandle",
     "CopykittenError",
 ]
 
@@ -33,6 +38,11 @@ arboard errors are mapped to this exception as well as mutex panics
 and clipboard initialization errors in the underlying Rust library.
 
 More on arboard errors: https://docs.rs/arboard/latest/arboard/enum.Error.html
+"""
+
+ListenHandle.__doc__ = """\
+Represents a registered callback for clipboard changes. You can use it to
+unregister the callback by calling its ``cancel`` method.
 """
 
 
@@ -124,3 +134,18 @@ def paste_paths() -> List[pathlib.Path]:
     :return: A list of file paths.
     """
     return _paste_file_list()
+
+
+def listen(callback: Callable[[ClipboardEvent], None]) -> ListenHandle:
+    """
+    Registers a callback function that will be called every time the clipboard
+    content has changed.
+
+    Returns a handle object that allows for unregistering the callback.
+
+    :param callback: A callback function to register.
+    :raises CopykittenError: Raised if the clipboard watcher has failed to start
+    or is unable to register the given callback.
+    :return: The registered callback handle.
+    """
+    return _listen(callback)

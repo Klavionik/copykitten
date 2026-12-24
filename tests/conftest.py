@@ -1,3 +1,5 @@
+import os
+from time import sleep
 from typing import Iterator
 
 import pytest
@@ -12,6 +14,14 @@ from tests.clipboard import (
     WriteClipboardFileList,
     WriteClipboardImage,
 )
+from tests.helpers import wait_for_value
+
+DEFAULT_ITERATIONS = 5
+
+try:
+    ITERATIONS = int(os.getenv("COPYKITTEN_TEST_ITERATIONS", DEFAULT_ITERATIONS))
+except Exception:
+    ITERATIONS = DEFAULT_ITERATIONS
 
 
 @pytest.fixture(scope="session")
@@ -56,6 +66,15 @@ def write_clipboard_file_list(clipboard) -> WriteClipboardFileList:
 
 @pytest.fixture(autouse=True)
 def clear_clipboard(clipboard) -> Iterator[None]:
+    """
+    Clear the clipboard after each test so the tests don't affect each other.
+
+    A short sleep is needed to make sure the event emitted by this clipboard operation
+    won't be captured later in the tests.
+    """
     yield
 
     clipboard.write("")
+    wait_for_value(clipboard.read, expected="")
+
+    sleep(0.20 + 0.05)  # macOS watcher poll time + a leeway.

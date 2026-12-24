@@ -1,5 +1,4 @@
 import io
-import os
 import subprocess
 import sys
 import tempfile
@@ -10,6 +9,8 @@ from urllib.request import url2pathname
 
 from PIL import Image
 
+from tests.helpers import is_wayland
+
 ReadClipboard = Callable[[], str]
 WriteClipboard = Callable[[str], None]
 ReadClipboardImage = Callable[[], Image.Image]
@@ -18,10 +19,6 @@ ReadClipboardFileList = Callable[[], List[Path]]
 WriteClipboardFileList = Callable[[List[str]], None]
 
 T = TypeVar("T")
-
-
-def is_wayland() -> bool:
-    return bool(os.getenv("WAYLAND_DISPLAY", default=False))
 
 
 class Resolver(Generic[T]):

@@ -1,11 +1,21 @@
 # Docker Compose configuration that allows running copykitten test
 # suite on all supported Linux platforms: X11, Wayland, XWayland.
 
-x-sway-env: &sway-env
+# Plus a macOS VM for development.
+
+x-env: &env
   XDG_RUNTIME_DIR: /tmp/xdg
   WLR_BACKENDS: headless
   WLR_RENDERER: pixman
   WLR_LIBINPUT_NO_DEVICES: "1"
+  COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-3}
+  COPYKITTEN_TEST_SLEEP_TIME: ${COPYKITTEN_TEST_SLEEP_TIME:-0.1}
+  COPYKITTEN_DEBUG: ${COPYKITTEN_DEBUG-}
+
+x-sources: &sources
+  - ./src:/home/copykitten/src
+  - ./python:/home/copykitten/python
+  - ./tests:/home/copykitten/tests
 
 services:
   x11:
@@ -14,11 +24,13 @@ services:
       context: .
       args:
         DEPENDENCIES: xvfb xclip x11-utils
+    container_name: copykitten-x11
     environment:
       DISPLAY_SERVER: xvfb
       DISPLAY: :0
-      COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
-      <<: *sway-env
+      <<: *env
+    volumes:
+     *sources
 
   xwayland:
     build:
@@ -26,13 +38,15 @@ services:
       context: .
       args:
         DEPENDENCIES: sway xwayland xclip x11-utils
+    container_name: copykitten-xwayland
     environment:
       # Don't export WAYLAND_DISPLAY to avoid activating wlr-data-control
       # specific backend.
       DISPLAY_SERVER: sway
       DISPLAY: :0
-      COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
-      <<: *sway-env
+      <<: *env
+    volumes:
+      *sources
 
   wayland:
     build:
@@ -40,13 +54,35 @@ services:
       context: .
       args:
         DEPENDENCIES: sway xwayland wl-clipboard
+    container_name: copykitten-wayland
     environment:
       DISPLAY_SERVER: sway
       XDG_SESSION_TYPE: wayland
       WAYLAND_DISPLAY: wayland-1
-      COPYKITTEN_TEST_ITERATIONS: ${COPYKITTEN_TEST_ITERATIONS:-5}
-      <<: *sway-env
+      <<: *env
     volumes:
-      - ./src:/home/copykitten/src
-      - ./python:/home/copykitten/python
-      - ./tests:/home/copykitten/tests
+      *sources
+
+  macos:
+    image: dockurr/macos
+    container_name: copykitten-macos
+    environment:
+      VERSION: "15"
+      RAM_SIZE: "8G"
+      CPU_CORES: "8"
+    devices:
+      - /dev/kvm
+      - /dev/net/tun
+    cap_add:
+      - NET_ADMIN
+    ports:
+      - "8006:8006"
+      - "5900:5900/tcp"
+      - "5900:5900/udp"
+      - "2222:22"
+    volumes:
+      - ./macos:/storage
+    restart: unless-stopped
+    stop_grace_period: 2m
+    profiles:
+      - macos

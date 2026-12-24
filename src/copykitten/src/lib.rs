@@ -1,16 +1,20 @@
+mod helpers;
+mod listen;
+mod logging;
+
 extern crate core;
 
 #[cfg(target_os = "linux")]
 use arboard::SetExtLinux;
 #[cfg(target_os = "linux")]
 use daemonize::{Daemonize, Outcome};
+use helpers::{raise_exc, to_exc};
 use pyo3::create_exception;
 use pyo3::prelude::*;
 use std::borrow::Cow;
 #[cfg(target_os = "linux")]
 use std::fs::File;
 use std::sync::{LazyLock, Mutex, MutexGuard};
-
 create_exception!(copykitten, CopykittenError, pyo3::exceptions::PyException);
 
 static CLIPBOARD: LazyLock<Option<Mutex<arboard::Clipboard>>> = LazyLock::new(initialize_clipboard);
@@ -20,14 +24,6 @@ fn initialize_clipboard() -> Option<Mutex<arboard::Clipboard>> {
     maybe_clipboard.map(Mutex::new)
 }
 
-fn raise_exc(text: &'static str) -> PyErr {
-    CopykittenError::new_err(text)
-}
-
-fn to_exc<E: ToString>(err: E) -> PyErr {
-    CopykittenError::new_err(err.to_string())
-}
-
 fn get_clipboard() -> Result<MutexGuard<'static, arboard::Clipboard>, PyErr> {
     let mutex = CLIPBOARD
         .as_ref()
@@ -35,7 +31,7 @@ fn get_clipboard() -> Result<MutexGuard<'static, arboard::Clipboard>, PyErr> {
 
     mutex
         .lock()
-        .map_err(|_| raise_exc("Cannot get lock on the clipboard, the lock is poisoned."))
+        .map_err(|_| raise_exc("Cannot acquire a lock on the clipboard, the lock is poisoned."))
 }
 
 #[cfg(target_os = "linux")]
@@ -172,6 +168,8 @@ fn clear() -> PyResult<()> {
 
 #[pymodule]
 fn _copykitten(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    logging::init();
+
     module.add("CopykittenError", module.py().get_type::<CopykittenError>())?;
     module.add_function(wrap_pyfunction!(copy, module)?)?;
     module.add_function(wrap_pyfunction!(copy_wait, module)?)?;
@@ -183,5 +181,9 @@ fn _copykitten(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_function(wrap_pyfunction!(copy_file_list_wait, module)?)?;
     module.add_function(wrap_pyfunction!(paste_image, module)?)?;
     module.add_function(wrap_pyfunction!(paste_file_list, module)?)?;
+    module.add_function(wrap_pyfunction!(listen::listen, module)?)?;
+    module.add_class::<listen::ListenHandle>()?;
+    module.add_class::<listen::ClipboardEvent>()?;
+
     Ok(())
 }
