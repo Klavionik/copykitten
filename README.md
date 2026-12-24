@@ -127,6 +127,10 @@ callback is still registered.
 
 The callbacks are run in the order of their registration.
 
+**Linux note**: out of the three available X11 selections (clipboard, primary,
+secondary) `copykitten` only listens to the clipboard selection, which is your Ctrl+C.
+The same goes for Wayland.
+
 ## Detach mode
 Both `copy` and `copy_image` functions support an optional keyword-only bool parameter `detach` (defaults to `False`).
 This feature is only relevant on Linux; using it on Windows or macOS is a no-op.
