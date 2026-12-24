@@ -14,6 +14,7 @@ from tests.clipboard import (
     WriteClipboardFileList,
     WriteClipboardImage,
 )
+from tests.helpers import wait_for_value
 
 DEFAULT_ITERATIONS = 10
 
@@ -74,4 +75,6 @@ def clear_clipboard(clipboard) -> Iterator[None]:
     yield
 
     clipboard.write("")
+    wait_for_value(clipboard.read, expected="")
+
     sleep(0.25)
