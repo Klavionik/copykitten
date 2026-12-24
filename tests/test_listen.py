@@ -6,7 +6,7 @@ import pytest
 import copykitten
 from copykitten import ClipboardEvent
 from tests.clipboard import WriteClipboard
-from tests.conftest import ITERATIONS, SLEEP_TIME
+from tests.conftest import ITERATIONS
 from tests.helpers import is_windows
 
 EVENT_TIMEOUT = 3.0
@@ -35,7 +35,6 @@ def test_registers_function(write_clipboard: WriteClipboard):
     expected_len = 3 if is_windows() else 1
 
     handle = copykitten.listen(cb)
-    sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(events, expected_len)
@@ -61,7 +60,6 @@ def test_registers_multiple_callbacks(write_clipboard: WriteClipboard):
 
     handle = copykitten.listen(cb)
     handle_1 = copykitten.listen(cb_1)
-    sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(events, expected_len)
@@ -91,7 +89,6 @@ def test_callbacks_called_in_registration_order(write_clipboard: WriteClipboard)
 
     handle = copykitten.listen(cb)
     handle_1 = copykitten.listen(cb_1)
-    sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(events, expected_len)
@@ -119,7 +116,6 @@ def test_registers_method(write_clipboard: WriteClipboard):
     expected_len = 3 if is_windows() else 1
 
     handle = copykitten.listen(listener.on_change)
-    sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(listener.events, expected_len)
@@ -148,7 +144,6 @@ def test_callback_error_issues_unraisable_exc(
         raise expected_exc
 
     handle = copykitten.listen(cb)
-    sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(unraisables, expected_len)
@@ -171,7 +166,6 @@ def test_handle_unregisters_callback(write_clipboard: WriteClipboard):
     expected_len = 3 if is_windows() else 1
 
     handle = copykitten.listen(cb)
-    sleep(SLEEP_TIME)
 
     write_clipboard("text")
     wait_for_events(events, expected_len)

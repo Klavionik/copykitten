@@ -1,5 +1,4 @@
 import os
-from time import sleep
 from typing import Iterator
 
 import pytest
@@ -14,25 +13,14 @@ from tests.clipboard import (
     WriteClipboardFileList,
     WriteClipboardImage,
 )
+from tests.helpers import wait_for_value
 
 DEFAULT_ITERATIONS = 10
-DEFAULT_SLEEP_TIME = 0.2
-SLEEP_AFTER_CLEAR = 0.25
-
-# Why sleep in tests?
-# It may take a bit for the OS to finish the clipboard operation,
-# so there have to be a short delay before asserting the result.
-# Otherwise, tests may randomly fail.
 
 try:
     ITERATIONS = int(os.getenv("COPYKITTEN_TEST_ITERATIONS", DEFAULT_ITERATIONS))
 except Exception:
     ITERATIONS = DEFAULT_ITERATIONS
-
-try:
-    SLEEP_TIME = float(os.getenv("COPYKITTEN_TEST_SLEEP_TIME", DEFAULT_SLEEP_TIME))
-except Exception:
-    SLEEP_TIME = DEFAULT_SLEEP_TIME
 
 
 @pytest.fixture(scope="session")
@@ -77,7 +65,11 @@ def write_clipboard_file_list(clipboard) -> WriteClipboardFileList:
 
 @pytest.fixture(autouse=True)
 def clear_clipboard(clipboard) -> Iterator[None]:
+    """
+    Clear the clipboard after each test and wait until it's actually
+    empty, so the tests don't affect each other.
+    """
     yield
 
     clipboard.write("")
-    sleep(SLEEP_AFTER_CLEAR)
+    wait_for_value(clipboard.read, expected="")

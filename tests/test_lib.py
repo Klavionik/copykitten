@@ -1,7 +1,6 @@
 import subprocess
 import sys
 from pathlib import Path
-from time import sleep
 
 import pytest
 from PIL import Image
@@ -15,16 +14,15 @@ from tests.clipboard import (
     WriteClipboardFileList,
     WriteClipboardImage,
 )
-from tests.conftest import ITERATIONS, SLEEP_TIME
-from tests.helpers import is_wayland
+from tests.conftest import ITERATIONS
+from tests.helpers import is_wayland, wait_for_error, wait_for_value
 
 
 @pytest.mark.repeat(ITERATIONS)
 def test_copy_text(read_clipboard: ReadClipboard):
     copykitten.copy("text")
-    sleep(SLEEP_TIME)
 
-    actual = read_clipboard()
+    actual = wait_for_value(read_clipboard, "text")
 
     assert actual == "text"
 
@@ -33,11 +31,10 @@ def test_copy_text(read_clipboard: ReadClipboard):
 @pytest.mark.skipif(sys.platform == "linux", reason="Linux needs a dedicated test case")
 def test_clear(read_clipboard: ReadClipboard, write_clipboard: WriteClipboard):
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_value(read_clipboard, "text")
     copykitten.clear()
-    sleep(SLEEP_TIME)
 
-    actual = read_clipboard()
+    actual = wait_for_value(read_clipboard, "")
 
     assert actual == ""
 
@@ -51,9 +48,13 @@ def test_clear_linux(
 ):
     err_message = "Nothing is copied\n" if is_wayland() else "Error: target STRING not available\n"
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_value(read_clipboard, "text")
     copykitten.clear()
-    sleep(SLEEP_TIME)
+    wait_for_error(read_clipboard)
+
+    # Drain the error output produced by the polling reads above,
+    # so only the output of the read below is asserted.
+    capfd.readouterr()
 
     with pytest.raises(subprocess.CalledProcessError) as exc:
         read_clipboard()
@@ -63,9 +64,9 @@ def test_clear_linux(
 
 
 @pytest.mark.repeat(ITERATIONS)
-def test_paste_text(write_clipboard: WriteClipboard):
+def test_paste_text(read_clipboard: ReadClipboard, write_clipboard: WriteClipboard):
     write_clipboard("text")
-    sleep(SLEEP_TIME)
+    wait_for_value(read_clipboard, "text")
 
     actual = copykitten.paste()
 
@@ -74,12 +75,15 @@ def test_paste_text(write_clipboard: WriteClipboard):
 
 def test_copy_image(test_image: Image.Image, read_clipboard_image: ReadClipboardImage):
     test_image_bytes = test_image.tobytes()
+
+    def read_image_bytes() -> bytes:
+        return read_clipboard_image().tobytes()
+
     copykitten.copy_image(test_image_bytes, test_image.width, test_image.height)
-    sleep(SLEEP_TIME)
 
-    pasted_image = read_clipboard_image()
+    actual = wait_for_value(read_image_bytes, test_image_bytes)
 
-    assert test_image_bytes == pasted_image.tobytes()
+    assert actual == test_image_bytes
 
 
 def test_copy_paths(
@@ -92,9 +96,8 @@ def test_copy_paths(
     file2.touch()
     paths = [str(file1), str(file2)]
     copykitten.copy_paths(*paths)
-    sleep(SLEEP_TIME)
 
-    actual = read_clipboard_file_list()
+    actual = wait_for_value(read_clipboard_file_list, paths)
 
     assert actual == paths
 
@@ -108,16 +111,24 @@ def test_copy_file_list_pathlike(
     file1.touch()
     file2.touch()
     copykitten.copy_paths(*[file1, file2])
-    sleep(SLEEP_TIME)
 
-    actual = read_clipboard_file_list()
+    actual = wait_for_value(read_clipboard_file_list, [str(file1), str(file2)])
 
     assert actual == [str(file1), str(file2)]
 
 
-def test_paste_image(test_image: Image.Image, write_clipboard_image: WriteClipboardImage):
+def test_paste_image(
+    test_image: Image.Image,
+    read_clipboard_image: ReadClipboardImage,
+    write_clipboard_image: WriteClipboardImage,
+):
+    test_image_bytes = test_image.tobytes()
+
+    def read_image_bytes() -> bytes:
+        return read_clipboard_image().tobytes()
+
     write_clipboard_image(test_image)
-    sleep(SLEEP_TIME)
+    wait_for_value(read_image_bytes, test_image_bytes)
 
     pasted_image, width, height = copykitten.paste_image()
 
@@ -128,6 +139,7 @@ def test_paste_image(test_image: Image.Image, write_clipboard_image: WriteClipbo
 
 def test_paste_paths(
     tmp_path: Path,
+    read_clipboard_file_list: ReadClipboardFileList,
     write_clipboard_file_list: WriteClipboardFileList,
 ):
     file1 = tmp_path / "file1.txt"
@@ -136,7 +148,7 @@ def test_paste_paths(
     file2.touch()
     paths = [str(file1), str(file2)]
     write_clipboard_file_list(paths)
-    sleep(SLEEP_TIME)
+    wait_for_value(read_clipboard_file_list, paths)
 
     actual = copykitten.paste_paths()
 
@@ -166,7 +178,7 @@ def test_copy_detach(read_clipboard: ReadClipboard):
         ["python", "-c", "import copykitten; copykitten.copy('text', detach=True)"]
     )
 
-    actual = read_clipboard()
+    actual = wait_for_value(read_clipboard, "text")
 
     assert actual == "text"
 
@@ -181,7 +193,7 @@ copykitten.copy('another text', detach=True)
     """
     subprocess.check_call(["python", "-c", code])
 
-    actual = read_clipboard()
+    actual = wait_for_value(read_clipboard, "another text")
 
     assert actual == "another text"
 
@@ -197,9 +209,12 @@ copykitten.copy_image(image, {test_image.width}, {test_image.height}, detach=Tru
     """
     subprocess.check_call(["python", "-c", code])
 
-    pasted_image = read_clipboard_image()
+    def read_image_bytes() -> bytes:
+        return read_clipboard_image().tobytes()
 
-    assert pasted_image.tobytes() == test_image.tobytes()
+    actual = wait_for_value(read_image_bytes, test_image.tobytes())
+
+    assert actual == test_image.tobytes()
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Detach is supported only on Linux")
@@ -219,7 +234,7 @@ copykitten.copy_paths(*file_list, detach=True)
     """
     subprocess.check_call(["python", "-c", code])
 
-    actual = read_clipboard_file_list()
+    actual = wait_for_value(read_clipboard_file_list, file_list)
 
     assert actual == file_list
 
@@ -230,7 +245,7 @@ copykitten.copy_paths(*file_list, detach=True)
 def test_copy_detach_not_linux(read_clipboard: ReadClipboard):
     copykitten.copy("text", detach=True)
 
-    actual = read_clipboard()
+    actual = wait_for_value(read_clipboard, "text")
 
     assert actual == "text"
 
@@ -248,8 +263,7 @@ def test_copy_file_list_detach_not_linux(
     file2.touch()
     file_list = [str(file1), str(file2)]
     copykitten.copy_paths(*file_list, detach=True)
-    sleep(SLEEP_TIME)
 
-    actual = read_clipboard_file_list()
+    actual = wait_for_value(read_clipboard_file_list, file_list)
 
     assert actual == file_list
