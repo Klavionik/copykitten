@@ -104,7 +104,7 @@ def test_callbacks_called_in_registration_order(write_clipboard: WriteClipboard)
 
 
 @pytest.mark.repeat(ITERATIONS)
-def test_listen_registers_method(write_clipboard: WriteClipboard):
+def test_registers_method(write_clipboard: WriteClipboard):
     class Listener:
         def __init__(self) -> None:
             self.events: list[ClipboardEvent] = []
@@ -161,7 +161,7 @@ def test_callback_error_issues_unraisable_exc(
 
 
 @pytest.mark.repeat(ITERATIONS)
-def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
+def test_handle_unregisters_callback(write_clipboard: WriteClipboard):
     events = []
 
     def cb(event: ClipboardEvent) -> None:
@@ -189,7 +189,7 @@ def test_listen_handle_unregisters_callback(write_clipboard: WriteClipboard):
 
 
 @pytest.mark.repeat(ITERATIONS)
-def test_listen_handle_double_cancelling_returns_false(write_clipboard: WriteClipboard):
+def test_handle_double_cancelling_returns_false(write_clipboard: WriteClipboard):
     def cb(event: ClipboardEvent) -> None:
         pass
 
@@ -200,7 +200,7 @@ def test_listen_handle_double_cancelling_returns_false(write_clipboard: WriteCli
 
 
 @pytest.mark.repeat(ITERATIONS)
-def test_listen_handle_inactive_if_unregistered(write_clipboard: WriteClipboard):
+def test_handle_inactive_if_unregistered(write_clipboard: WriteClipboard):
     def cb(event: ClipboardEvent) -> None:
         pass
 
