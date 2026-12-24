@@ -40,9 +40,9 @@ def test_registers_function(write_clipboard: WriteClipboard):
     write_clipboard("text")
     wait_for_events(events, expected_len)
 
-    assert len(events) == expected_len
-
     handle.cancel()
+
+    assert len(events) == expected_len
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -66,12 +66,12 @@ def test_registers_multiple_callbacks(write_clipboard: WriteClipboard):
     write_clipboard("text")
     wait_for_events(events, expected_len)
 
+    handle.cancel()
+    handle_1.cancel()
+
     assert len(events) == expected_len
     assert events.count("cb") == expected_len / 2
     assert events.count("cb_1") == expected_len / 2
-
-    handle.cancel()
-    handle_1.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -96,11 +96,11 @@ def test_callbacks_called_in_registration_order(write_clipboard: WriteClipboard)
     write_clipboard("text")
     wait_for_events(events, expected_len)
 
-    assert len(events) == expected_len
-    assert events == expected_events
-
     handle.cancel()
     handle_1.cancel()
+
+    assert len(events) == expected_len
+    assert events == expected_events
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -123,10 +123,9 @@ def test_registers_method(write_clipboard: WriteClipboard):
 
     write_clipboard("text")
     wait_for_events(listener.events, expected_len)
+    handle.cancel()
 
     assert len(listener.events) == expected_len
-
-    handle.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
@@ -154,10 +153,10 @@ def test_callback_error_issues_unraisable_exc(
     write_clipboard("text")
     wait_for_events(unraisables, expected_len)
 
+    handle.cancel()
+
     assert len(unraisables) == expected_len
     assert all([unrsbl.exc_value is expected_exc for unrsbl in unraisables])
-
-    handle.cancel()
 
 
 @pytest.mark.repeat(ITERATIONS)
