@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 
 WAIT_TIMEOUT = 3.0
 WAIT_POLL_INTERVAL = 0.05
+EVENT_SETTLE_TIME = 0.25
 
 T = TypeVar("T")
 
@@ -19,6 +20,15 @@ def is_wayland() -> bool:
 
 def is_windows() -> bool:
     return sys.platform == "win32"
+
+
+def wait_for_events(events: list, expected_len: int) -> None:
+    deadline = monotonic() + WAIT_TIMEOUT
+
+    while len(events) < expected_len and monotonic() < deadline:
+        sleep(WAIT_POLL_INTERVAL)
+
+    sleep(EVENT_SETTLE_TIME)
 
 
 def wait_for_value(

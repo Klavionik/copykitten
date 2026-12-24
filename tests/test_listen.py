@@ -1,5 +1,4 @@
 import sys
-from time import monotonic, sleep
 
 import pytest
 
@@ -7,20 +6,7 @@ import copykitten
 from copykitten import ClipboardEvent
 from tests.clipboard import WriteClipboard
 from tests.conftest import ITERATIONS
-from tests.helpers import is_windows
-
-EVENT_TIMEOUT = 3.0
-EVENT_SETTLE_TIME = 0.25
-POLL_INTERVAL = 0.05
-
-
-def wait_for_events(events: list, expected_len: int) -> None:
-    deadline = monotonic() + EVENT_TIMEOUT
-
-    while len(events) < expected_len and monotonic() < deadline:
-        sleep(POLL_INTERVAL)
-
-    sleep(EVENT_SETTLE_TIME)
+from tests.helpers import is_windows, wait_for_events
 
 
 @pytest.mark.repeat(ITERATIONS)
